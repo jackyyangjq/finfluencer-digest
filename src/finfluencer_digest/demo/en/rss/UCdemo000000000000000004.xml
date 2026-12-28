@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented channel for the demo, in the format of a real YouTube channel feed -->
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCdemo000000000000000004"/>
+ <id>yt:channel:demo000000000000000004</id>
+ <yt:channelId>demo000000000000000004</yt:channelId>
+ <title>Chart Room Demo</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCdemo000000000000000004"/>
+ <author>
+  <name>Chart Room Demo</name>
+  <uri>https://www.youtube.com/channel/UCdemo000000000000000004</uri>
+ </author>
+ <published>2026-01-01T00:00:00+00:00</published>
+ <entry>
+  <id>yt:video:demoVidD002</id>
+  <yt:videoId>demoVidD002</yt:videoId>
+  <yt:channelId>UCdemo000000000000000004</yt:channelId>
+  <title>A tour of our new recording studio</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=demoVidD002"/>
+  <author>
+   <name>Chart Room Demo</name>
+   <uri>https://www.youtube.com/channel/UCdemo000000000000000004</uri>
+  </author>
+  <published>2026-09-22T16:00:00+00:00</published>
+  <updated>2026-09-22T16:00:00+00:00</updated>
+  <media:group>
+   <media:title>A tour of our new recording studio</media:title>
+   <media:content url="https://www.youtube.com/v/demoVidD002?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/demoVidD002/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Invented video for the demo; there is no real content behind it.</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:demoVidD001</id>
+  <yt:videoId>demoVidD001</yt:videoId>
+  <yt:channelId>UCdemo000000000000000004</yt:channelId>
+  <title>The index is up, but most stocks are not</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=demoVidD001"/>
+  <author>
+   <name>Chart Room Demo</name>
+   <uri>https://www.youtube.com/channel/UCdemo000000000000000004</uri>
+  </author>
+  <published>2026-09-22T11:00:00+00:00</published>
+  <updated>2026-09-22T11:00:00+00:00</updated>
+  <media:group>
+   <media:title>The index is up, but most stocks are not</media:title>
+   <media:content url="https://www.youtube.com/v/demoVidD001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/demoVidD001/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Invented video for the demo; there is no real content behind it.</media:description>
+  </media:group>
+ </entry>
+</feed>

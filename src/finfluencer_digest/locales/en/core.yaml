@@ -1,0 +1,150 @@
+# Messages of the core package. The keys and {placeholders} must match locales/zh/core.yaml.
+common:
+  list_separator: ", "
+  clause_separator: "; "
+
+stance:
+  bullish: bullish
+  bearish: bearish
+  neutral: neutral
+
+index_names:
+  SPY: S&P 500
+  QQQ: Nasdaq-100
+  SOXX: Semiconductor index
+  DIA: Dow Jones
+
+schema:
+  StockView:
+    symbol: US ticker symbol, such as NVDA; ETFs and indices such as QQQ or SPY are also accepted. Use an empty string if unsure
+    name: Company or product name, in English
+    stance: "The commentator's stance; must be one of: bullish, bearish, neutral"
+    reason: The reason the commentator gives, in one sentence
+  VideoSummary:
+    is_market_related: Whether the content is mainly about the stock market, the economy or investing
+    one_line: The central conclusion, in one sentence
+    main_points: 3-5 main points, one sentence each, stated from the commentator's position
+    stocks: Stocks, ETFs or indices that are explicitly discussed
+    key_facts: Specific data or facts that are cited, with their numbers; 5 at most
+    risks: Risks or counterarguments the commentator mentions; 3 at most
+
+digest:
+  title: Market Commentary Digest
+  title_with_portfolio: Investment Digest
+  heading: "{title} - {date}"
+  disclaimer: This digest summarizes market data and the opinions of public commentators. It is not investment advice.
+  # Headings
+  empty_heading: Commentary
+  single_heading: Today's commentary
+  synthesis_heading: Consensus and disagreements
+  watchlist_heading: Your watchlist
+  mentions_heading: Stock mentions
+  points_heading: Key points by commentator
+  # Coverage line: {items} is coverage_videos, followed by coverage_accounts if there are any, or coverage_accounts_only
+  no_videos: No new videos were summarized today.
+  coverage_videos: {one: "{n} new video", other: "{n} new videos"}
+  coverage_accounts: {one: " and posts from {n} X account", other: " and posts from {n} X accounts"}
+  coverage_accounts_only: {one: "posts from {n} X account", other: "posts from {n} X accounts"}
+  coverage:
+    one: "Today's digest covers {items} by {names}."
+    other: "Today's digest covers {items}, by {n} commentators: {names}."
+  # Stocks
+  stock_title: "**{symbol}** ({name})"
+  view: "{channel} ({stance}): {reason}"
+  table_header: "| Symbol | Name | Bullish | Bearish | Neutral |"
+  table_cell: "{n} ({names})"
+  # Key points
+  item_title: "{channel}: [{title}]({url})"
+  one_line: "**Bottom line:** {text}"
+  x_channel: "{name} (X)"
+  x_title: {one: "{n} recent post", other: "{n} recent posts"}
+  # Footer
+  skipped: "Skipped because they are not about investing:"
+  skipped_item: "{channel}: {title}"
+  failures: "Not processed today (videos are retried automatically over the next few days):"
+  usage: "Gemini usage today: {models}"
+  usage_model:
+    one: "{model}, {n} call ({input:,.0f}k input and {output:,.0f}k output tokens)"
+    other: "{model}, {n} calls ({input:,.0f}k input and {output:,.0f}k output tokens)"
+  usage_token_unit: "1000"
+  # Consensus and disagreements: the groups name both the JSON keys sent to Gemini and the bold subheadings
+  consensus: Consensus
+  disagreements: Disagreements
+  payload_channel: commentator
+  payload_title: title
+  roster_intro: (The written summary is unavailable today. These are the stances counted by the program.)
+  roster_stock: "{symbol}: {views}"
+  roster_view: "{stance} ({names})"
+  roster_none: None today
+  single_fallback: (The written summary is unavailable today. See the key points below.)
+
+mail:
+  subject: {one: "{title}, {date:%d %b}: {n} update", other: "{title}, {date:%d %b}: {n} updates"}
+  font_family: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif'
+  retrying: "  Sending failed ({error}); retrying in {seconds} seconds..."
+
+pipeline:
+  videos_found: {one: "Found {n} new video", other: "Found {n} new videos"}
+  videos_deferred:
+    one: "  {channel} has {n} older video, left for the next few days"
+    other: "  {channel} has {n} older videos, left for the next few days"
+  channel_failed: "Could not fetch the video list of channel {channel}: {error}"
+  x_posts_found: {one: "  - [X @{handle}] {n} new post", other: "  - [X @{handle}] {n} new posts"}
+  x_read_failed: "  ✗ [X @{handle}] could not be read: {error}"
+  x_unreadable: X account @{handle} cannot be read at the moment (the free API is unreliable; reading resumes once it recovers)
+  x_done: {one: "  ✓ {channel} ({n} post)", other: "  ✓ {channel} ({n} posts)"}
+  x_failure: "{channel}: {error}"
+  watching: Gemini is watching the videos ({workers} at a time; the whole run aims for {minutes} minutes)...
+  retrying: {one: "Retrying {n} failed video...", other: "Retrying {n} failed videos..."}
+  video_done: '  ✓ {channel}, "{title:.60}" ({model}, {seconds:.0f} s)'
+  video_failed: '  ✗ {channel}, "{title:.60}": {error}'
+  video_failure: "{channel}, [{title}]({url}): {error}"
+  synthesis_failed: "  Could not write the consensus section: {error}"
+  portfolio_start: Building the portfolio section...
+  portfolio_timeout: {one: "not finished after {n} minute", other: "not finished after {n} minutes"}
+  portfolio_failed: "  The portfolio section failed: {reason}"
+  portfolio_notice: "(The portfolio section could not be generated this time: {reason})"
+  saved: "Digest saved: {path}"
+  sent: ✓ Email sent
+  dry_run: "Dry run: no email was sent and no video was marked as processed"
+  demo_start: "Demo mode: the channels, posts and model replies are fictional recordings; no network or keys are used."
+  demo_end: "Demo mode: no email was sent and no video was marked as processed. The full digest:"
+  channel_not_found: Channel not found. Check that the name after @ matches the channel's URL
+
+errors:
+  request_failed: "    {label} {model} failed: {error}"
+  timeout: no response within the time limit (timeout)
+  out_of_time: today's time budget is used up
+  http: the API returned {code}
+  http_reason: the API returned {code} ({reason})
+  quota: Gemini quota or rate limit exceeded (429)
+  quota_name: " [{name}]"
+  busy: Gemini is temporarily overloaded ({code})
+  private_video: the video is not public yet (most likely early access for members); it will be picked up once it is
+  rejected: "Gemini rejected the request ({code}): {reason}"
+  no_valid_result: Gemini returned no valid result
+  no_valid_result_text: "Gemini returned no valid result: {text}"
+
+gate:
+  already_sent: Today's digest ({date}) has already been sent
+  too_early: It is not yet {hour}:00 in the UK
+
+check:
+  ping: "Reply with one word: hello"
+  no_config: ✗ {path} does not exist. Copy config.example.yaml from the repository and edit it
+  no_api_key: ✗ GEMINI_API_KEY is not set
+  model_ok: ✓ Gemini model {model} works
+  model_failed: "✗ Gemini model {model} is unavailable: {error}"
+  pro_model_hint: " (Pro models need a paid plan; runs are not affected, the next model is used instead)"
+  no_model_works: ✗ None of the models under {setting} in config.yaml works
+  no_mail_credentials: ✗ GMAIL_ADDRESS or GMAIL_APP_PASSWORD is not set
+  mail_ok: "✓ Gmail login succeeded ({sender}); the digest goes to: {to}"
+  mail_failed: "✗ Gmail login failed: {error}"
+  channel_ok: {one: "✓ Channel {channel}: {n} recent video", other: "✓ Channel {channel}: {n} recent videos"}
+  channel_failed: "✗ Channel {channel} could not be read: {error}"
+  x_ok:
+    one: "✓ X account @{handle}: {n} original post in the last 3 days"
+    other: "✓ X account @{handle}: {n} original posts in the last 3 days"
+  x_failed: "✗ X account @{handle} could not be read: {error}"
+  passed: All checks passed ✓
+  problems: Problems found. Fix the items marked ✗ above; keys and passwords are read from .env

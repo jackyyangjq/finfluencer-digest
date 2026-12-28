@@ -1,75 +1,185 @@
-"""调用 Gemini：按顺序尝试备选模型，繁忙时等待重试，并记下每个模型的用量。
-所有对 Gemini 的请求都经过 Gemini._call(model, **kwargs)，测试可以替换它。
-RecordedGemini 是演示模式用的替身：不联网，按调用标签回放录好的回复。
+"""Gemini client: rotates through models, bounds every request and the whole run in time, and counts tokens.
+
+All requests go through ``Gemini._call(model, **kwargs)``, which tests replace. ``RecordedGemini`` replays recorded
+replies for the demo and never touches the network.
 """
 from __future__ import annotations
 
-import functools
 import json
 import logging
+import re
 import time
 from collections import defaultdict
 from types import SimpleNamespace
 
 from google import genai
 from google.genai import errors as genai_errors
+from google.genai import types
 
-from .summarize import VideoSummary
+from .i18n import t
+from .schemas import VideoSummary
 
-logging.getLogger("google_genai.models").setLevel(logging.ERROR)  # 屏蔽与本程序无关的库提示
+logging.getLogger("google_genai.models").setLevel(logging.ERROR)  # library notices unrelated to this program
 
 
-def short_error(e: Exception) -> str:
-    """把异常压成一句话。只有 google.genai 的错误才说是 Gemini；其他接口（如读取 X 帖子）的 HTTP 错误写成“接口返回”。"""
+class OutOfTime(Exception):
+    """The time budget is spent: stop sending requests and deliver what is already there."""
+
+
+def short_error(e: Exception, *, video: bool = False) -> str:
+    """An exception in one readable phrase.
+
+    Only errors raised by google.genai are attributed to Gemini; HTTP errors of other services, such as the X posts
+    API, are described neutrally. ``video`` marks a request to watch a video, where a 403 usually means a private one.
+    """
     code = getattr(e, "code", None)
+    if isinstance(e, OutOfTime):
+        return str(e)
+    if _is_timeout(e):
+        return t("errors.timeout")
     if not isinstance(e, genai_errors.APIError):
         if isinstance(code, int):
             reason = getattr(e, "reason", "") or getattr(e, "msg", "")
-            return f"接口返回 {code}" + (f"（{str(reason)[:100]}）" if reason else "")
+            if reason:
+                return t("errors.http_reason", code=code, reason=str(reason)[:100])
+            return t("errors.http", code=code)
         return f"{type(e).__name__}: {str(e)[:150]}"
     if code == 429:
-        return "超出 Gemini 的额度或频率限制（429）"
+        return t("errors.quota")
     if code in (500, 502, 503, 504):
-        return f"Gemini 服务暂时繁忙（{code}）"
+        return t("errors.busy", code=code)
+    if video and code == 403 and "permission" in str(e):
+        return t("errors.private_video")
     if code:
-        return f"Gemini 拒绝处理（{code}）：{getattr(e, 'message', '') or str(e)[:150]}"
+        return t("errors.rejected", code=code, reason=getattr(e, "message", "") or str(e)[:150])
     return f"{type(e).__name__}: {str(e)[:150]}"
 
 
-def with_retry(fn, attempts: int = 4, *, sleep=time.sleep):
-    for i in range(attempts):
-        try:
-            return fn()
-        except Exception as e:
-            code = getattr(e, "code", None)
-            if i == attempts - 1 or code not in (None, 500, 502, 503, 504):
-                raise
-            wait = 30 * 2 ** i
-            print(f"    出错（{code or type(e).__name__}），{wait} 秒后重试…", flush=True)
-            sleep(wait)
+def _is_timeout(e: Exception) -> bool:
+    """A timeout, or a server that hung up after minutes of silence.
+
+    Matched by class name because google-genai has changed its HTTP library between versions (httpx, httpx2).
+    """
+    return getattr(e, "code", None) == 504 or any(
+        "Timeout" in c.__name__ or c.__name__ == "RemoteProtocolError" for c in type(e).__mro__)
+
+
+def _daily_quota_gone(e: Exception) -> bool:
+    """Tell the two kinds of 429 apart: a daily quota is gone until tomorrow, a per-minute limit clears shortly."""
+    return "PerDay" in f"{getattr(e, 'details', '')}{e}"
+
+
+def _quota_name(e: Exception) -> str:
+    """The limit behind a 429, so that the log shows which quota was hit; empty for other errors."""
+    m = re.search(r"Generate\w+", f"{getattr(e, 'details', '')}") if getattr(e, "code", None) == 429 else None
+    return t("errors.quota_name", name=m[0]) if m else ""
+
+
+def is_transient(e: Exception) -> bool:
+    """Whether a later attempt may succeed: overload, timeout, quota, no time left or a broken reply. A 4xx is final."""
+    code = getattr(e, "code", None)
+    return code is None or code == 429 or code >= 500
 
 
 class Gemini:
-    def __init__(self, api_key: str, *, sleep=time.sleep):
+    """Tries several models in order, tuned to the free tier.
+
+    There, each of the better models allows about 20 requests a day, failed ones included, and in production about
+    three in four requests to the preferred model were refused as busy. All models but the last therefore take turns
+    for at most two rounds. The last one is the fallback and should be the model with the largest daily quota; when it
+    is overloaded, it is retried after increasing waits.
+
+    A model that timed out rests for ``cooldown`` seconds, which must be much longer than ``timeout``: otherwise several
+    stuck models would be waited for in turns. A model whose daily quota is gone is not tried again. ``timeout`` bounds
+    a single request; ``deadline``, a reading of ``clock``, is the moment after which no request is sent.
+    """
+
+    FALLBACK_WAITS = (15, 30, 60, 90)  # seconds before each retry of an overloaded fallback model
+    ROUND_WAIT = 20  # seconds before the second round of the better models
+    RESERVE = 120  # seconds kept for the fallback model: even an "overloaded" reply can take a minute or two
+    MIN_SECONDS = 30  # with less time than this left, a request is not worth sending
+
+    def __init__(self, api_key: str, *, sleep=time.sleep, clock=time.monotonic, timeout: float = 360,
+                 cooldown: float = 900):
         self._client = genai.Client(api_key=api_key)
-        self._call = lambda model, **kw: self._client.models.generate_content(model=model, **kw)
-        self._sleep = sleep
-        self.usage = defaultdict(lambda: [0, 0, 0])  # 模型 → [调用次数, 输入 tokens, 输出 tokens（含思考）]
+        self._call = self._sdk_call
+        self._sleep, self._clock = sleep, clock
+        self.timeout, self.cooldown = timeout, cooldown
+        self.deadline: float | None = None
+        self._resting: dict[str, float] = {}  # model -> clock time it may be used again; inf: daily quota gone
+        self.usage = defaultdict(lambda: [0, 0, 0])  # model -> [calls, input tokens, output tokens incl. thinking]
+
+    def _sdk_call(self, model: str, *, timeout: float | None = None, config=None, **kwargs):
+        config = (config or types.GenerateContentConfig()).model_copy(
+            update={"http_options": types.HttpOptions(timeout=int((timeout or self.timeout) * 1000))})
+        return self._client.models.generate_content(model=model, config=config, **kwargs)
+
+    def limit_time(self, seconds: float) -> None:
+        """Allow this many more seconds from now on; the timeout of a single request is capped by what is left."""
+        self.deadline = self._clock() + seconds
+
+    def seconds_left(self) -> float:
+        return float("inf") if self.deadline is None else self.deadline - self._clock()
+
+    def _usable(self, model: str) -> bool:
+        return self._resting.get(model, 0) <= self._clock()
+
+    def _rest(self, model: str, seconds: float) -> None:
+        self._resting[model] = max(self._resting.get(model, 0), self._clock() + seconds)
+
+    def _try(self, model: str, label: str, kwargs: dict, reserve: float = 0):
+        """One request, returned as ``(response, error)``. Puts the model to rest where the error calls for it."""
+        left = self.seconds_left() - reserve
+        if left < self.MIN_SECONDS:
+            raise OutOfTime(t("errors.out_of_time"))
+        try:
+            return self._call(model, timeout=min(self.timeout, left), **kwargs), None
+        except Exception as e:
+            code = getattr(e, "code", None)
+            error = short_error(e, video=label.startswith("video:")) + _quota_name(e)
+            print(t("errors.request_failed", label=label, model=model, error=error), flush=True)
+            if code == 403:
+                raise  # the video is not public or the key lacks permission: no other model can help
+            if code == 429:
+                self._rest(model, float("inf") if _daily_quota_gone(e) else 60)
+            elif _is_timeout(e):
+                self._rest(model, self.cooldown)
+            return None, e
 
     def generate(self, models: list[str], *, label: str = "", **kwargs):
-        """按顺序尝试模型：繁忙时重试 2 次，额度用完或仍失败就换下一个。返回（结果，实际用的模型）。
-        label 标明是哪一次调用（如 video:<视频 id>），只有录制回放用得到，这里不用。"""
-        last_error = None
-        for model in dict.fromkeys(models):
-            try:
-                return with_retry(functools.partial(self._call, model, **kwargs), attempts=3, sleep=self._sleep), model
-            except Exception as e:
-                last_error = e
-                print(f"    模型 {model} 失败：{short_error(e)}", flush=True)
-        raise last_error
+        """Try the models in order and return ``(response, model used)``.
+
+        ``label`` names the call, for example ``video:<id>``, in the log and in recorded replies.
+        """
+        *better, fallback = dict.fromkeys(models)
+        error = None
+        for turn in range(2):
+            better = [m for m in better if self._usable(m)]
+            if turn and better:
+                self._pause(self.ROUND_WAIT)
+            for model in list(better):
+                # Another thread may just have found the model stuck or out of quota, or the time left is
+                # reserved for the fallback
+                if not self._usable(model) or self.seconds_left() < self.RESERVE + self.MIN_SECONDS:
+                    continue
+                resp, error = self._try(model, label, kwargs, self.RESERVE)
+                if error is None:
+                    return resp, model
+                if not is_transient(error):
+                    better.remove(model)  # rejected: asking again would give the same answer
+        for wait in (*self.FALLBACK_WAITS, None):
+            resp, error = self._try(fallback, label, kwargs)
+            if error is None:
+                return resp, fallback
+            if wait is None or _is_timeout(error) or not is_transient(error) or _daily_quota_gone(error):
+                raise error
+            self._pause(max(wait, 60) if getattr(error, "code", None) == 429 else wait)
+
+    def _pause(self, seconds: float) -> None:
+        self._sleep(min(seconds, max(self.seconds_left(), 0)))
 
     def ask(self, models: list[str], *, label: str = "", **kwargs):
-        """同 generate，并自动记用量；只返回结果。"""
+        """Like ``generate``, but records the token usage and returns only the response."""
         resp, model = self.generate(models, label=label, **kwargs)
         self.add_usage(model, resp.usage_metadata)
         return resp
@@ -77,23 +187,29 @@ class Gemini:
     def add_usage(self, model: str, meta) -> None:
         u = self.usage[model]
         u[0] += 1
-        u[1] += meta.prompt_token_count or 0
-        u[2] += (meta.candidates_token_count or 0) + (meta.thoughts_token_count or 0)
+        u[1] += getattr(meta, "prompt_token_count", 0) or 0
+        u[2] += (getattr(meta, "candidates_token_count", 0) or 0) + (getattr(meta, "thoughts_token_count", 0) or 0)
 
     def usage_text(self) -> str:
-        parts = [f"{m} 调用 {n} 次（输入约 {i / 1e4:.1f} 万、输出约 {o / 1e4:.1f} 万 tokens）"
-                 for m, (n, i, o) in self.usage.items()]
-        return "今日 Gemini 用量：" + "；".join(parts) if parts else ""
+        if not self.usage:
+            return ""
+        unit = int(t("digest.usage_token_unit"))  # languages count large numbers in different units
+        models = [t("digest.usage_model", model=model, n=calls, input=tokens_in / unit, output=tokens_out / unit)
+                  for model, (calls, tokens_in, tokens_out) in self.usage.items()]
+        return t("digest.usage", models=t("common.clause_separator").join(models))
 
 
 class RecordedGemini(Gemini):
-    """演示模式用：不建客户端、不联网，按 label 回放 responses 里录好的回复。
-    回复是 dict 的按 VideoSummary 解析成 parsed，是字符串的作为 text；没录的 label 直接抛 KeyError。
-    每次调用按固定的 tokens=(输入, 输出) 记用量，用量行照常出现。"""
+    """Replays recorded replies by call label, without a client, a key or a network.
+
+    A dict is parsed as a ``VideoSummary``, a string becomes the response text, and an unknown label raises
+    ``KeyError``. Every call is counted with the same ``tokens`` (input, output), so the usage line still appears.
+    """
 
     def __init__(self, responses: dict, *, tokens: tuple[int, int] = (1000, 200)):
         self._responses = responses
         self._tokens = tokens
+        self._clock, self.deadline = time.monotonic, None
         self.usage = defaultdict(lambda: [0, 0, 0])
 
     def generate(self, models: list[str], *, label: str = "", **kwargs):

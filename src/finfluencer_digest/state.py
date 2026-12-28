@@ -1,20 +1,22 @@
-"""运行记录：处理过的视频和帖子（state/seen.json）、博主观点记录（data/calls.jsonl）、日报存档（digests/）。"""
+"""What persists between runs: processed videos and posts, recorded stock calls, and the digest archive."""
 from __future__ import annotations
 
 import datetime as dt
 import json
 from pathlib import Path
 
+KEEP_DAYS = 60  # well beyond the lookback window, so that a processed video is not picked up again
+
 
 class Paths:
-    """所有读写位置都相对同一个根目录（配置文件所在的目录）。"""
+    """Every file location, relative to one root: the directory of the configuration file."""
 
     def __init__(self, root: Path):
         self.root = Path(root)
         self.state_file = self.root / "state" / "seen.json"
-        self.calls_file = self.root / "data" / "calls.jsonl"  # 每位博主每天对每只股票的看法，日后用来算博主的真实胜率
+        self.calls_file = self.root / "data" / "calls.jsonl"  # raw material for measuring commentators' hit rates
         self.digest_dir = self.root / "digests"
-        self.holdings_root = self.root  # 手动持仓表和 portfolio/*.json 持仓快照所在的目录
+        self.holdings_root = self.root  # holds the manual holdings file and the portfolio/*.json snapshots
 
     @classmethod
     def from_config(cls, config_path: Path | str) -> Paths:
@@ -26,9 +28,8 @@ def load_seen(paths: Paths) -> dict:
 
 
 def save_seen(paths: Paths, seen: dict, today: dt.date) -> None:
-    """只保留最近 60 天处理过的记录。"""
-    cutoff = (today - dt.timedelta(days=60)).isoformat()
-    seen = {k: d for k, d in seen.items() if d >= cutoff}
+    cutoff = (today - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    seen = {key: day for key, day in seen.items() if day >= cutoff}
     paths.state_file.parent.mkdir(exist_ok=True)
     paths.state_file.write_text(json.dumps(seen, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
 
@@ -36,4 +37,4 @@ def save_seen(paths: Paths, seen: dict, today: dt.date) -> None:
 def save_calls(paths: Paths, rows: list[dict]) -> None:
     paths.calls_file.parent.mkdir(exist_ok=True)
     with paths.calls_file.open("a", encoding="utf-8") as f:
-        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+        f.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)

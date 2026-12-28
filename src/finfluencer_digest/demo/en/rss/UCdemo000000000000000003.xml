@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented channel for the demo, in the format of a real YouTube channel feed -->
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCdemo000000000000000003"/>
+ <id>yt:channel:demo000000000000000003</id>
+ <yt:channelId>demo000000000000000003</yt:channelId>
+ <title>Value Notebook Demo</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCdemo000000000000000003"/>
+ <author>
+  <name>Value Notebook Demo</name>
+  <uri>https://www.youtube.com/channel/UCdemo000000000000000003</uri>
+ </author>
+ <published>2026-01-01T00:00:00+00:00</published>
+ <entry>
+  <id>yt:video:demoVidC001</id>
+  <yt:videoId>demoVidC001</yt:videoId>
+  <yt:channelId>UCdemo000000000000000003</yt:channelId>
+  <title>NVIDIA, TSMC, Tesla, Apple: what is already in the price</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=demoVidC001"/>
+  <author>
+   <name>Value Notebook Demo</name>
+   <uri>https://www.youtube.com/channel/UCdemo000000000000000003</uri>
+  </author>
+  <published>2026-09-22T18:00:00+00:00</published>
+  <updated>2026-09-22T18:00:00+00:00</updated>
+  <media:group>
+   <media:title>NVIDIA, TSMC, Tesla, Apple: what is already in the price</media:title>
+   <media:content url="https://www.youtube.com/v/demoVidC001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/demoVidC001/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Invented video for the demo; there is no real content behind it.</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:demoVidC000</id>
+  <yt:videoId>demoVidC000</yt:videoId>
+  <yt:channelId>UCdemo000000000000000003</yt:channelId>
+  <title>How to read a cash flow statement</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=demoVidC000"/>
+  <author>
+   <name>Value Notebook Demo</name>
+   <uri>https://www.youtube.com/channel/UCdemo000000000000000003</uri>
+  </author>
+  <published>2026-09-15T18:00:00+00:00</published>
+  <updated>2026-09-15T18:00:00+00:00</updated>
+  <media:group>
+   <media:title>How to read a cash flow statement</media:title>
+   <media:content url="https://www.youtube.com/v/demoVidC000?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/demoVidC000/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Invented video for the demo; there is no real content behind it.</media:description>
+  </media:group>
+ </entry>
+</feed>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented channel for the demo, in the format of a real YouTube channel feed -->
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCdemo000000000000000001"/>
+ <id>yt:channel:demo000000000000000001</id>
+ <yt:channelId>demo000000000000000001</yt:channelId>
+ <title>Macro Desk Demo</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCdemo000000000000000001"/>
+ <author>
+  <name>Macro Desk Demo</name>
+  <uri>https://www.youtube.com/channel/UCdemo000000000000000001</uri>
+ </author>
+ <published>2026-01-01T00:00:00+00:00</published>
+ <entry>
+  <id>yt:video:demoVidA001</id>
+  <yt:videoId>demoVidA001</yt:videoId>
+  <yt:channelId>UCdemo000000000000000001</yt:channelId>
+  <title>If rates keep falling: what it means for bonds and big tech</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=demoVidA001"/>
+  <author>
+   <name>Macro Desk Demo</name>
+   <uri>https://www.youtube.com/channel/UCdemo000000000000000001</uri>
+  </author>
+  <published>2026-09-23T05:30:00+00:00</published>
+  <updated>2026-09-23T05:30:00+00:00</updated>
+  <media:group>
+   <media:title>If rates keep falling: what it means for bonds and big tech</media:title>
+   <media:content url="https://www.youtube.com/v/demoVidA001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/demoVidA001/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Invented video for the demo; there is no real content behind it.</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:demoVidA000</id>
+  <yt:videoId>demoVidA000</yt:videoId>
+  <yt:channelId>UCdemo000000000000000001</yt:channelId>
+  <title>Five charts on inflation</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=demoVidA000"/>
+  <author>
+   <name>Macro Desk Demo</name>
+   <uri>https://www.youtube.com/channel/UCdemo000000000000000001</uri>
+  </author>
+  <published>2026-09-18T15:00:00+00:00</published>
+  <updated>2026-09-18T15:00:00+00:00</updated>
+  <media:group>
+   <media:title>Five charts on inflation</media:title>
+   <media:content url="https://www.youtube.com/v/demoVidA000?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/demoVidA000/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Invented video for the demo; there is no real content behind it.</media:description>
+  </media:group>
+ </entry>
+</feed>

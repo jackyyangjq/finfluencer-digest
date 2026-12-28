@@ -1,0 +1,142 @@
+# Messages of the core package. The keys and {placeholders} must match locales/en/core.yaml.
+common:
+  list_separator: "、"
+  clause_separator: "；"
+
+stance:
+  bullish: 看多
+  bearish: 看空
+  neutral: 中性
+
+index_names:
+  SPY: 标普500
+  QQQ: 纳斯达克100
+  SOXX: 半导体指数
+  DIA: 道琼斯
+
+schema:
+  StockView:
+    symbol: 美股代码，如 NVDA；ETF 或指数也可以，如 QQQ、SPY。不确定就留空字符串
+    name: 公司或产品名称
+    stance: 博主态度，只能是：看多、看空、中性
+    reason: 博主给出的理由，一句话
+  VideoSummary:
+    is_market_related: 视频是否主要在讲股市、宏观经济或投资
+    one_line: 一句话概括视频的核心结论
+    main_points: 3-5 条核心观点，每条一句话，按博主的立场陈述
+    stocks: 视频中明确讨论到的个股、ETF 或指数
+    key_facts: 视频中引用的具体数据或事实（带数字），最多 5 条
+    risks: 博主提到的风险或反面因素，最多 3 条
+
+digest:
+  title: 财经博主日报
+  title_with_portfolio: 投资日报
+  heading: "{title} · {date}"
+  disclaimer: 以下只是数据整理和博主观点汇总，不构成投资建议。
+  # Headings
+  empty_heading: 博主观点
+  single_heading: 今日博主观点
+  synthesis_heading: 今日共识与分歧
+  watchlist_heading: 你关注的股票
+  mentions_heading: 个股提及统计
+  points_heading: 各博主要点
+  # Coverage line: {items} is coverage_videos, followed by coverage_accounts if there are any, or coverage_accounts_only
+  no_videos: 今天没有需要整理的新视频。
+  coverage_videos: "{n} 个新视频"
+  coverage_accounts: "和 {n} 个 X 账号的帖子"
+  coverage_accounts_only: "0 个新视频和 {n} 个 X 账号的帖子"
+  coverage: 今天整理了 {items}，来自 {n} 位博主：{names}。
+  # Stocks
+  stock_title: "**{symbol}**（{name}）"
+  view: "{channel}（{stance}）：{reason}"
+  table_header: "| 代码 | 名称 | 看多 | 看空 | 中性 |"
+  table_cell: "{n}（{names}）"
+  # Key points
+  item_title: "{channel}：[{title}]({url})"
+  one_line: "**一句话**：{text}"
+  x_channel: "{name}（X）"
+  x_title: 最近 {n} 条帖子
+  # Footer
+  skipped: 以下内容与投资无关，已跳过：
+  skipped_item: "{channel}：{title}"
+  failures: 以下内容今天没处理成（视频会在之后几天自动再试）：
+  usage: 今日 Gemini 用量：{models}
+  usage_model: "{model} 调用 {n} 次（输入约 {input:.1f} 万、输出约 {output:.1f} 万 tokens）"
+  usage_token_unit: "10000"
+  # Consensus and disagreements: the groups name both the JSON keys sent to Gemini and the bold subheadings
+  consensus: 共识
+  disagreements: 分歧
+  payload_channel: 博主
+  payload_title: 标题
+  roster_intro: （今天的汇总文字没有生成，下面是程序统计的个股看法。）
+  roster_stock: "{symbol}：{views}"
+  roster_view: "{names} {stance}"
+  roster_none: 今天没有
+  single_fallback: （今天的汇总文字没有生成，请直接看下面的博主要点。）
+
+mail:
+  subject: "{title} {date:%m-%d}｜{n} 条博主更新"
+  font_family: '-apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
+  retrying: "  发信失败（{error}），{seconds} 秒后重试…"
+
+pipeline:
+  videos_found: 找到 {n} 个新视频
+  videos_deferred: "  {channel} 还有 {n} 个较早的视频，留到之后几天看"
+  channel_failed: 频道「{channel}」的视频列表获取失败：{error}
+  x_posts_found: "  - [X @{handle}] {n} 条新帖"
+  x_read_failed: "  ✗ [X @{handle}] 读取失败：{error}"
+  x_unreadable: X 账号 @{handle} 最近读取不到（免费接口不稳定，恢复后自动继续）
+  x_done: "  ✓ {channel}（{n} 条帖子）"
+  x_failure: "{channel}：{error}"
+  watching: Gemini 开始看视频（同时 {workers} 个，最多 {minutes} 分钟）…
+  retrying: 再试一次失败的 {n} 个…
+  video_done: "  ✓ {channel}《{title:.30}》（{model}，{seconds:.0f} 秒）"
+  video_failed: "  ✗ {channel}《{title:.30}》：{error}"
+  video_failure: "{channel}：[{title}]({url})：{error}"
+  synthesis_failed: "  共识与分歧生成失败：{error}"
+  portfolio_start: 生成持仓部分…
+  portfolio_timeout: 超过 {n} 分钟没有完成
+  portfolio_failed: "  持仓部分生成失败：{reason}"
+  portfolio_notice: （持仓部分这次生成失败：{reason}）
+  saved: 日报已保存：{path}
+  sent: ✓ 邮件已发送
+  dry_run: 试运行：没有发邮件，也没有记录已处理的视频
+  demo_start: 演示模式：频道、帖子和模型回复都是包内录好的虚构内容，不联网、不需要密钥。
+  demo_end: 演示模式：没有发邮件，也没有记录已处理的视频。日报全文：
+  channel_not_found: 没找到，请检查 @ 后面的名字是否和频道网址一致
+
+errors:
+  request_failed: "    {label} {model} 失败：{error}"
+  timeout: 等了很久没有回应（超时）
+  out_of_time: 今天的运行时间用完了
+  http: 接口返回 {code}
+  http_reason: 接口返回 {code}（{reason}）
+  quota: 超出 Gemini 的额度或频率限制（429）
+  quota_name: "[{name}]"
+  busy: Gemini 服务暂时繁忙（{code}）
+  private_video: 视频还没有公开（多半是会员抢先看），公开后会自动补上
+  rejected: Gemini 拒绝处理（{code}）：{reason}
+  no_valid_result: Gemini 没有返回有效结果
+  no_valid_result_text: Gemini 没有返回有效结果：{text}
+
+gate:
+  already_sent: 今天（{date}）的日报已经发过
+  too_early: 英国时间还没到 {hour} 点
+
+check:
+  ping: 只回复两个字：你好
+  no_config: ✗ 没有找到 {path}，请复制仓库里的 config.example.yaml 再修改
+  no_api_key: ✗ 没有找到 GEMINI_API_KEY
+  model_ok: ✓ Gemini 模型 {model} 可用
+  model_failed: ✗ Gemini 模型 {model} 不可用：{error}
+  pro_model_hint: （Pro 模型需要开通付费才能用，不影响运行，会自动换下一个）
+  no_model_works: ✗ config.yaml 里 {setting} 的模型全都不可用
+  no_mail_credentials: ✗ 没有找到 GMAIL_ADDRESS 或 GMAIL_APP_PASSWORD
+  mail_ok: ✓ Gmail 登录成功（{sender}），日报会发到：{to}
+  mail_failed: ✗ Gmail 登录失败：{error}
+  channel_ok: ✓ 频道「{channel}」：最近 {n} 个视频
+  channel_failed: ✗ 频道「{channel}」获取失败：{error}
+  x_ok: ✓ X 账号 @{handle}：最近 3 天 {n} 条原创帖
+  x_failed: ✗ X 账号 @{handle} 读取失败：{error}
+  passed: 全部通过 ✓
+  problems: 有问题，请按上面的 ✗ 提示修改 .env

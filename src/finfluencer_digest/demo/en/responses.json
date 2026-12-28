@@ -1,0 +1,191 @@
+{
+  "video:demoVidA001": {
+    "is_market_related": true,
+    "one_line": "Falling real yields favor long-duration assets, so large-cap growth and long Treasuries both look better than cash.",
+    "main_points": [
+      "Inflation is cooling enough for the Fed to keep easing into next year.",
+      "Growth stocks gain most from lower real yields, which makes the Nasdaq-100 the most direct beneficiary.",
+      "Long Treasuries pay investors to wait and would cushion a growth scare.",
+      "One hot inflation report could undo the trade, so positions should be built in stages."
+    ],
+    "stocks": [
+      {
+        "symbol": "QQQ",
+        "name": "Invesco QQQ Trust",
+        "stance": "bullish",
+        "reason": "Lower real yields support growth-stock valuations"
+      },
+      {
+        "symbol": "TLT",
+        "name": "iShares 20+ Year Treasury Bond ETF",
+        "stance": "bullish",
+        "reason": "Yields are attractive, and long bonds would cushion a growth scare"
+      }
+    ],
+    "key_facts": [
+      "Futures price in two more rate cuts by year-end (invented figure)",
+      "Core inflation has slowed to an annualized 2.4% over three months (invented figure)"
+    ],
+    "risks": [
+      "A rebound in inflation would delay further cuts and hurt stocks and bonds at the same time"
+    ]
+  },
+  "video:demoVidB001": {
+    "is_market_related": true,
+    "one_line": "Demand for AI accelerators still exceeds supply, and the bottleneck is advanced packaging rather than chip design.",
+    "main_points": [
+      "Cloud providers are still raising their AI budgets, which keeps data center orders visible well into next year.",
+      "Advanced packaging is the tightest link in the chain and gives TSMC pricing power.",
+      "The ramp of NVIDIA's next accelerator matters more for guidance than this quarter's sales.",
+      "Custom chips will gain share in inference, but in a market that is still growing."
+    ],
+    "stocks": [
+      {
+        "symbol": "NVDA",
+        "name": "NVIDIA",
+        "stance": "bullish",
+        "reason": "Orders are visible well into next year, and supply is still the constraint"
+      },
+      {
+        "symbol": "TSM",
+        "name": "TSMC",
+        "stance": "bullish",
+        "reason": "Advanced packaging capacity is sold out, which supports pricing"
+      }
+    ],
+    "key_facts": [
+      "Capital spending at the largest cloud providers is up 40% year over year (invented figure)",
+      "Advanced packaging capacity is booked through the middle of next year (invented figure)"
+    ],
+    "risks": [
+      "Tighter export rules could cut off part of overseas demand",
+      "Cloud providers could pause orders while they absorb the capacity already bought"
+    ]
+  },
+  "video:demoVidC001": {
+    "is_market_related": true,
+    "one_line": "At current prices, TSMC and Apple are better value than NVIDIA and Tesla.",
+    "main_points": [
+      "NVIDIA's valuation leaves no room for a slower quarter, even if demand holds up.",
+      "TSMC earns from the same AI demand at a much lower earnings multiple.",
+      "Tesla is buying volume with price cuts, and automotive margins have not bottomed.",
+      "Buybacks and steady cash flow make Apple the defensive choice of the four."
+    ],
+    "stocks": [
+      {
+        "symbol": "NVDA",
+        "name": "NVIDIA",
+        "stance": "bearish",
+        "reason": "The price already assumes years of flawless growth"
+      },
+      {
+        "symbol": "TSM",
+        "name": "TSMC",
+        "stance": "bullish",
+        "reason": "Exposure to the same AI demand at a much lower multiple"
+      },
+      {
+        "symbol": "TSLA",
+        "name": "Tesla",
+        "stance": "bearish",
+        "reason": "Price cuts are eroding margins faster than volume is growing"
+      },
+      {
+        "symbol": "AAPL",
+        "name": "Apple",
+        "stance": "bullish",
+        "reason": "Buybacks and steady cash flow limit the downside"
+      }
+    ],
+    "key_facts": [
+      "Tesla's automotive gross margin fell to 16% last quarter (invented figure)",
+      "TSMC trades at about half of NVIDIA's forward earnings multiple (invented figure)"
+    ],
+    "risks": [
+      "Software or robotaxi revenue could lift Tesla's margins sooner than expected",
+      "Geopolitical risk could keep TSMC's discount in place"
+    ]
+  },
+  "video:demoVidD001": {
+    "is_market_related": true,
+    "one_line": "The Nasdaq-100 is near its high on the strength of a few stocks, which is a reason to trim index exposure.",
+    "main_points": [
+      "Most Nasdaq-100 members are below their 50-day average while the index is close to a record.",
+      "Rallies this narrow tend to end with the leaders falling, so the channel is trimming its index position.",
+      "NVIDIA is holding support, but momentum is fading and the trend needs a new high to be confirmed.",
+      "Apple and long Treasuries are both range-bound and give no signal yet."
+    ],
+    "stocks": [
+      {
+        "symbol": "QQQ",
+        "name": "Invesco QQQ Trust",
+        "stance": "bearish",
+        "reason": "Fewer and fewer stocks are carrying the index"
+      },
+      {
+        "symbol": "NVDA",
+        "name": "NVIDIA",
+        "stance": "neutral",
+        "reason": "Holding support, but momentum is fading and a new high is needed"
+      },
+      {
+        "symbol": "AAPL",
+        "name": "Apple",
+        "stance": "neutral",
+        "reason": "Range-bound since early summer, with no signal until it breaks out"
+      },
+      {
+        "symbol": "TLT",
+        "name": "iShares 20+ Year Treasury Bond ETF",
+        "stance": "neutral",
+        "reason": "A base is forming, but the downtrend is not broken yet"
+      }
+    ],
+    "key_facts": [
+      "Only 42% of Nasdaq-100 members trade above their 50-day average (invented figure)"
+    ],
+    "risks": [
+      "Breadth can stay weak for months before the index reacts"
+    ]
+  },
+  "video:demoVidD002": {
+    "is_market_related": false,
+    "one_line": "The channel shows its new recording studio and explains why it moved.",
+    "main_points": [
+      "The new studio has better sound insulation than the old one.",
+      "Videos will be published on the same days as before.",
+      "Viewers can suggest topics for a question-and-answer episode."
+    ],
+    "stocks": [],
+    "key_facts": [],
+    "risks": []
+  },
+  "x:tape_notes_demo": {
+    "is_market_related": true,
+    "one_line": "The account stays long NVIDIA after a breakout and is selling Tesla's bounce.",
+    "main_points": [
+      "NVIDIA closed above its prior high on heavy volume; the account is holding and would exit on a close back below it.",
+      "Tesla is bouncing on light volume while price cuts continue, so the account is selling into strength.",
+      "Position sizes stay small ahead of today's speeches by Fed officials."
+    ],
+    "stocks": [
+      {
+        "symbol": "NVDA",
+        "name": "NVIDIA",
+        "stance": "bullish",
+        "reason": "Closed above its prior high on heavy volume, so the trend is intact"
+      },
+      {
+        "symbol": "TSLA",
+        "name": "Tesla",
+        "stance": "bearish",
+        "reason": "The bounce lacks volume, and price cuts continue"
+      }
+    ],
+    "key_facts": [],
+    "risks": [
+      "A quick close back below the prior high would mark the breakout as false"
+    ]
+  },
+  "synth": "**Consensus**\n\n- TSM: Silicon Ledger Demo and Value Notebook Demo are both bullish, one because packaging capacity is sold out, the other because the multiple is much lower than NVIDIA's.\n- TSLA: Value Notebook Demo and Tape Notes Demo (X) are both bearish, and both point to continuing price cuts.\n\n**Disagreements**\n\n- NVDA: Silicon Ledger Demo and Tape Notes Demo (X) are bullish on order visibility and the breakout, while Value Notebook Demo is bearish because the price already assumes years of flawless growth.\n- QQQ: Macro Desk Demo is bullish on falling real yields, while Chart Room Demo is bearish because fewer and fewer stocks are carrying the index.\n\n**Worth verifying**\n\n- Silicon Ledger Demo says capital spending at the largest cloud providers is up 40% year over year (invented figure): compare it with the companies' quarterly reports.\n- Value Notebook Demo says Tesla's automotive gross margin fell to 16% last quarter (invented figure): compare it with Tesla's latest quarterly report."
+}

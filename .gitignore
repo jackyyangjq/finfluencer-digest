@@ -1,10 +1,22 @@
+# Python
 .venv/
 __pycache__/
 *.egg-info/
+build/
 dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Secrets
 .env
-demo-output/
-state/
-data/
-digests/
-.superpowers/
+
+# Private configuration, holdings and run output, when the program is run from a clone. Anchored to the repository root,
+# because the package has folders of its own with some of these names.
+/config.yaml
+/holdings_manual.yaml
+/portfolio/
+/state/
+/data/
+/digests/
+/demo-output/

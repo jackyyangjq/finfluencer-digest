@@ -1,0 +1,223 @@
+# Portfolio section: everything written by finfluencer_digest.portfolio. Same keys and placeholders as locales/en.
+
+portfolio:
+  title: "我的持仓"
+  empty: "（还没有持仓数据）"
+  manual_broker: "手动"            # broker label of the manual holdings file when it does not name one
+  no_value: "—"
+  terminators: "。；;"             # trimmed from the end of a point before points are joined into one line
+  after_citation: ""               # Chinese items end with the bracket itself, so nothing is trimmed
+  not_a_source: "新闻, 媒体, news" # words that do not name a source when they stand alone in a citation
+
+  source:
+    longbridge: "长桥"
+    yahoo: "雅虎"
+
+  progress:
+    holding: "  整理持仓 {symbol}…"
+    analysis_failed: "  持仓分析失败：{error}"
+
+  price_time:
+    intraday: "盘中"
+    close: "{date} 收盘"
+
+  overview:
+    as_of: "{broker} {date}"
+    as_of_undated: "{broker} "
+    intro: "持仓数据截至：{as_of}。价格来自{sources}，日期见后面的持仓明细。"
+    no_prices: "（暂时取不到）"
+    totals: "股票市值 {stocks}，现金约 {cash}，合计约 {total}（港币按 1 美元 = {rate} 港币折算）"
+    totals_with_funds: "股票市值 {stocks}，现金约 {cash}，基金约 {funds}（按更新持仓时的净值），合计约 {total}（港币按 1 美元 = {rate} 港币折算）"
+    summary: "**总览**：{totals}。{day}。"
+    summary_with_gain: "**总览**：{totals}。{day}；按成本计累计 {gain}（{percent}）。"
+    stale: "**注意**：持仓数据已经很久没更新（{sources}）。这期间交易过的话，下面的市值、占比和盈亏都不准，请更新。"
+    stale_source: "{broker} {n} 天"
+
+  day:
+    none: "没有新价格（休市，或行情源没更新）"
+    intraday: "今天盘中"
+    latest: "最近一个交易日"
+    latest_partly_intraday: "最近一个交易日（{markets}为今天盘中）"
+    change: "{label} {amount}"
+    change_excluding: "{label} {amount}（不含 {symbols}，缺前一天的收盘价）"
+    market:
+      US: "美股"
+      HK: "港股"
+
+  table:
+    header: "| 股票 | 最新价 | 较成本 | 占比 | 偏向 |"   # five columns are all a phone screen can show
+    gain: "{percent}（{amount}）"
+
+  risk:
+    title: "风险提示"
+    none: "今天没有触发任何提示"
+    holding: "**{symbol}**：{alerts}"
+    weight: "占股票市值 {weight}（提示线 {limit}）"
+    below_cost: "比成本低 {percent}"
+    below_average: "低于 200 日均线 {percent}"
+    earnings: "预计 {date} 发布财报"
+    theme: "**主题集中**：{symbols} 都属于“{theme}”，合计占股票市值 {weight}"
+    missing_cost: "**缺成本价**：{symbols} 没有成本价，没算进累计盈亏（在 {file} 填上即可）"
+    token_expired: "**长桥凭证已过期**（{date}）：行情已改用雅虎，长桥新闻暂缺；在长桥开放平台更新 Access Token 后恢复"
+    token_expiring: "**长桥凭证即将过期**：{date} 到期，请在长桥开放平台更新 Access Token"
+
+  market:
+    title: "盘面"
+    unavailable: "（盘面数据暂时取不到）"
+    sentence: "{indices}。"
+    intraday: "{name} 盘中 {day}、近 1 个月 {month}"
+    close: "{name} 最近收盘 {day}、近 1 个月 {month}"
+    vix_calm: "{name} {level}（通常视为情绪平稳）"
+    vix_tense: "{name} {level}（通常视为情绪紧张）"
+    vix_panic: "{name} {level}（通常视为恐慌）"
+
+  details:
+    title: "持仓明细"
+    no_analysis: "（多空分析这次没有成功，下面只列数据。）"
+    unchanged_title: "没有新价格的持仓"
+    unchanged: "{symbols}：休市，或行情源没更新，卡片略。"
+    disclaimer: "证据偏向由 Gemini 根据公开数据归纳，不是买卖建议。"
+
+  card:
+    title: "{symbol} {name}"
+    title_with_price: "{symbol} {name}｜{price}（{when}，{change}）"
+    title_with_lean: "{symbol} {name}｜{price}（{when}，{change}）｜{lean}"
+    no_data: "（行情数据暂时取不到）"
+    data: "**数据**：{facts}"
+    bull: "**看多**：{points}"
+    bear: "**看空**：{points}"
+    news: "**新闻**：{items}"
+    commentators: "**博主**：近 {n} 天 {tally}；今天 {channel}（{stance}）：{reason}"
+    watch: "**要盯**：{points}"
+    verdict: "**结论**：{text}"
+    month: "1 个月 {percent}"
+    month_outperformed: "1 个月 {percent}，跑赢 {benchmark} {gap} 个百分点"
+    month_underperformed: "1 个月 {percent}，跑输 {benchmark} {gap} 个百分点"
+    position: "{broker} {n} 股，成本 {cost}，{percent}"
+    analysts: "分析师 {buy}/{n} 买入，均价目标 {upside}"
+    forward_pe: "预期市盈率 {ratio} 倍"
+    trailing_pe: "过去 12 个月市盈率 {ratio} 倍"
+    earnings: "财报 {date}"
+    good_news: "利好 {item}"
+    bad_news: "利空 {item}"
+    headline: "{date} {source}：{title}"
+    stance_count: "{n} {stance}"
+    no_stance: ""                    # the tally when every recorded stance is outside the three labels
+
+  commentary:
+    view: "{date} {channel}（{stance}）：{reason}"
+    other_symbol: "（说的是 {symbol}）{reason}"
+
+  # Keys and values of the JSON sent to Gemini. The prompt (prompts/<language>/holdings.md) refers to some of them.
+  payload:
+    symbol: "代码"
+    name: "名称"
+    price: "价位"
+    last: "最新价"
+    price_time: "价格时间"
+    change: "较前一交易日"
+    five_days: "5日"
+    one_month: "1个月"
+    year_to_date: "今年以来"
+    range_52_weeks: "52周收盘区间"
+    range_20_days: "近20日区间"
+    range_60_days: "近60日区间"
+    moving_averages: "均线"
+    moving_average: "{days}日"
+    technicals: "技术面"
+    relative: "板块对比"
+    analysts: "分析师"
+    valuation: "估值"
+    earnings_date: "财报日期"
+    news: "近7天新闻"
+    news_item: "{date}｜{source}｜{title}｜{summary}"
+    commentators: "博主观点"
+    no_data: "无数据"
+    outperformed: "近 1 个月个股 {stock}，板块 {benchmark} {sector}，个股跑赢板块 {gap} 个百分点"
+    underperformed: "近 1 个月个股 {stock}，板块 {benchmark} {sector}，个股跑输板块 {gap} 个百分点"
+    no_analysts: "无分析师覆盖"
+    analyst_consensus: "{n} 位分析师：{buy} 买入、{hold} 持有、{sell} 卖出；平均目标价 {mean}，最低 {low}，最高 {high}"
+    forward_pe: "预期市盈率"
+    trailing_pe: "过去12个月市盈率"
+    valuation_note: "说明"
+    low_trailing_pe: "过去 12 个月利润可能含一次性收益，预期市盈率更能反映当前估值"
+
+technicals:
+  label:
+    trend: "趋势"
+    rsi: "RSI"
+    momentum: "动能"
+    volume: "成交量"
+
+  # Full sentences for Gemini.
+  describe:
+    trend:
+      uptrend: "多头排列：价格在 20、50、200 日均线之上且依次排列，通常视为上升趋势"
+      downtrend: "空头排列：价格在 20、50、200 日均线之下且依次排列，通常视为下降趋势"
+      above_all: "价格站在 20、50、200 日均线之上，但均线尚未依次排列，趋势偏强"
+      below_all: "价格在 20、50、200 日均线之下，但均线尚未形成空头排列，趋势偏弱"
+      mixed_strong: "均线交织：价格{short}，{medium}，{long}；长期趋势偏强"
+      mixed_weak: "均线交织：价格{short}，{medium}，{long}；长期趋势偏弱"
+    average:
+      above: "高于 {days} 日均线（{value}）"
+      below: "低于 {days} 日均线（{value}）"
+    rsi:
+      overbought: "{value}，超买区，短期涨得较急，常伴随回调风险"
+      oversold: "{value}，超卖区，短期跌得较急，常出现技术性反弹"
+      neutral: "{value}，中性区间（30–70）"
+    macd:
+      above: "MACD 在信号线上方，短期动能偏强"
+      below: "MACD 在信号线下方，短期动能偏弱"
+      with_crossover: "{momentum}；{crossover}"
+      bullish_crossover: "{n} 个交易日前刚出现金叉（由弱转强）"
+      bearish_crossover: "{n} 个交易日前刚出现死叉（由强转弱）"
+      bullish_crossover_latest: "最近一个交易日刚出现金叉（由弱转强）"
+      bearish_crossover_latest: "最近一个交易日刚出现死叉（由强转弱）"
+    volume:
+      high: "上个交易日为 20 日均量的 {ratio} 倍，明显放量，说明分歧或关注度上升"
+      low: "上个交易日为 20 日均量的 {ratio} 倍，缩量，交投清淡"
+      normal: "上个交易日为 20 日均量的 {ratio} 倍，量能正常"
+
+  # Short phrases for the holding cards.
+  brief:
+    trend:
+      uptrend: "多头排列，上升趋势"
+      downtrend: "空头排列，下降趋势"
+      above_all: "站上全部均线，趋势偏强"
+      below_all: "跌破全部均线，趋势偏弱"
+      mixed_strong: "均线交织，长期偏强"
+      mixed_weak: "均线交织，长期偏弱"
+    rsi:
+      overbought: "RSI {value}，超买"
+      oversold: "RSI {value}，超卖"
+    macd:
+      bullish_crossover: "MACD {n} 个交易日前金叉"
+      bearish_crossover: "MACD {n} 个交易日前死叉"
+      bullish_crossover_latest: "MACD 最近一个交易日金叉"
+      bearish_crossover_latest: "MACD 最近一个交易日死叉"
+    volume: "成交量为 20 日均量的 {ratio} 倍"
+
+news:
+  source:
+    longbridge: "长桥"
+    finnhub: "Finnhub"
+    google: "Google 新闻"
+    yahoo: "雅虎财经"
+  unnamed_yahoo_publisher: "Yahoo"
+  failed: "  新闻来源 {source} 获取 {symbol} 失败：{error}"
+
+longbridge:
+  language: "zh-CN"               # LONGBRIDGE_LANGUAGE: the language Longbridge returns names and news in
+  quotes_failed: "  长桥行情获取失败：{error}"
+
+schema:
+  HoldingAnalysis:
+    symbol: "原样返回给定的代码"
+    theme: "投资大类，2-8 个字"
+    good_news: "近 7 天新闻里最重要的利好，最多 1 条；一句简体中文概括要点，不超过 30 个汉字（不要照抄英文标题），末尾括号注明（月-日 来源）"
+    bad_news: "近 7 天新闻里最重要的利空，最多 1 条；一句简体中文概括要点，不超过 30 个汉字（不要照抄英文标题），末尾括号注明（月-日 来源）"
+    bull_points: "看多理由，最多 2 条，只写新闻、财报或博主观点带来的信息，每条不超过 30 个汉字；没有就留空"
+    bear_points: "看空理由，最多 2 条，只写新闻、财报或博主观点带来的信息，每条不超过 30 个汉字；没有就留空"
+    watch: "接下来值得盯的 2 个信号，如关键价位、财报、行业数据，每条不超过 30 个汉字"
+    lean: "证据整体偏向，只能是：偏多、偏空、分歧"
+    lean_reason: "一句话说明证据为什么偏向这一边，不超过 40 个汉字"

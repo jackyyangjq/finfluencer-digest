@@ -1,19 +1,19 @@
 # Daily digest for a private "config repository" (see deploy/README.md).
 # Copy this file to .github/workflows/daily-digest.yml in a private repo that has config.yaml at its root.
-# The package version is pinned by the tag in both pip install lines (@v1.1.0); change both to upgrade.
+# The digest language, the channels and the models are set in config.yaml; nothing in this file depends on them.
+# VERSION pins this package. To pin its dependencies too, commit a constraints.txt and add "-c constraints.txt" to pip.
 name: Daily digest
 
 on:
   schedule:
-    # GitHub's free scheduler can delay or drop runs when it is busy, so check every 30 minutes from 07:10 to
-    # 10:40 UTC. The gate job decides whether to really run: only after 08:00 UK time, and only if today's digest
-    # has not been sent yet, so you get at most one email a day.
-    # The first check after 08:00 UK time is at 08:10 in both summer (BST) and winter (GMT).
-    - cron: "10,40 7-10 * * *"
-  workflow_dispatch:        # adds a "Run workflow" button on the Actions page
+    # GitHub's free scheduler often starts a run 4 to 12 hours late and keeps only one waiting, so start queuing early
+    # (times are UTC). The gate step decides whether to go ahead: only after earliest_hour in config.yaml (UK time), and
+    # only if today's digest has not been sent yet, so scheduled runs normally send one email a day.
+    - cron: "37 0,1,5-14 * * *"
+  workflow_dispatch:        # the "Run workflow" button on the Actions page, or an outside timer
     inputs:
-      portfolio_only:
-        description: "Only build the portfolio section (printed to the run log, no email)"
+      only_if_due:
+        description: "Run only if today's digest has not been sent yet (for an outside timer)"
         type: boolean
         default: false
       list_only:
@@ -26,45 +26,36 @@ permissions:
 
 concurrency: daily-digest   # never run two digests at once
 
-jobs:
-  gate:
-    runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.check.outputs.run }}
-    steps:
-      - uses: actions/checkout@v7   # the gate looks for today's file in digests/
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - id: check
-        run: |
-          set -eo pipefail   # if the gate command crashes, fail this job instead of silently skipping the digest
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"   # manual runs always go ahead
-          else
-            pip install "finfluencer-digest @ git+https://github.com/jackyyangjq/finfluencer-digest@v1.1.0"
-            out="$(finfluencer-digest gate --config config.yaml)"
-            echo "$out"   # line 1 is run=true or run=false; line 2, if any, is the reason
-            first="$(printf '%s\n' "$out" | head -1)"
-            case "$first" in
-              run=true|run=false) echo "$first" >> "$GITHUB_OUTPUT" ;;   # becomes the job output
-              *) echo "Unexpected output from finfluencer-digest gate" >&2; exit 1 ;;
-            esac
-          fi
+env:
+  VERSION: v1.2.0
 
+jobs:
   digest:
-    needs: gate
-    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main         # a run that waited in the queue must still see the latest archive
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install "finfluencer-digest[portfolio] @ git+https://github.com/jackyyangjq/finfluencer-digest@v1.1.0"
+      - name: Install
+        run: pip install -q "finfluencer-digest[portfolio] @ git+https://github.com/jackyyangjq/finfluencer-digest@$VERSION"
+      - name: Decide whether to run now
+        id: gate
+        run: |
+          set -eo pipefail   # if the gate command crashes, fail this job instead of silently skipping the digest
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.only_if_due }}" != "true" ]; then
+            echo "run=true" | tee -a "$GITHUB_OUTPUT"   # manual runs always go ahead
+          else
+            finfluencer-digest gate --config config.yaml | tee /tmp/gate   # run=true, or run=false and the reason
+            grep -m1 -E '^run=(true|false)$' /tmp/gate >> "$GITHUB_OUTPUT"
+          fi
       - name: Build and send the digest
-        run: finfluencer-digest --config config.yaml ${{ inputs.portfolio_only && '--portfolio-only' || '' }} ${{ inputs.list_only && '--list' || '' }}
+        if: steps.gate.outputs.run == 'true'
+        timeout-minutes: 52   # the program aims for run_minutes (40) and needs about 48 at worst; this is the backstop
+        run: finfluencer-digest --config config.yaml ${{ inputs.list_only && '--list' || '' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
@@ -77,11 +68,16 @@ jobs:
           LONGBRIDGE_APP_SECRET: ${{ secrets.LONGBRIDGE_APP_SECRET }}
           LONGBRIDGE_ACCESS_TOKEN: ${{ secrets.LONGBRIDGE_ACCESS_TOKEN }}
       - name: Save the digest archive and run records
-        if: success() && !inputs.portfolio_only && !inputs.list_only
+        if: steps.gate.outputs.run == 'true' && !inputs.list_only
         run: |
           # GitHub's documented identity for commits made by Actions (a public bot account, not a personal address)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet || git commit -m "Digest $(TZ=Europe/London date +%F)"
-          git push
+          for d in digests state data; do if [ -d "$d" ]; then git add "$d"; fi; done
+          git diff --cached --quiet && exit 0
+          git commit -m "Digest $(TZ=Europe/London date +%F)"
+          for i in 1 2 3; do   # someone may have pushed meanwhile; without this commit the digest could be sent twice
+            git pull --rebase -X theirs && git push && exit 0
+            sleep 10
+          done
+          exit 1

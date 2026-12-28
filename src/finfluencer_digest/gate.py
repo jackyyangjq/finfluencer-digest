@@ -1,16 +1,29 @@
-"""定时任务的前置检查。GitHub 的免费定时在繁忙时会延迟甚至丢弃，所以每 30 分钟检查一次：
-英国时间已过 8 点、且今天的日报还没发，才真正运行，保证一天只发一封。"""
+"""Decide whether a scheduled trigger should produce today's digest.
+
+Schedulers such as GitHub Actions delay, drop and repeat triggers. The workflow therefore fires several times a day,
+and this check keeps it to one digest a day.
+"""
 from __future__ import annotations
 
 import datetime as dt
 from pathlib import Path
 
+from .i18n import t
 
-def should_run(now_london: dt.datetime, digest_dir: Path) -> tuple[bool, str]:
-    """返回（该不该运行，不运行的原因）。digest_dir 不存在视为今天还没发。"""
-    today = now_london.strftime("%Y-%m-%d")
-    if now_london.hour < 8:
-        return False, "英国时间还没到 8 点"
-    if (digest_dir / f"{today}.md").exists():
-        return False, f"今天（{today}）的日报已经发过"
+
+def should_run(now_london: dt.datetime, digest_dir: Path, earliest_hour: int = 8) -> tuple[bool, str]:
+    """Returns ``(run now, reason for not running)``.
+
+    A run is due once ``earliest_hour`` has passed and today's digest does not exist. If yesterday was missed
+    altogether, it is due at any hour. A missing ``digest_dir`` means that nothing was ever sent.
+    """
+    today = now_london.date()
+
+    def sent(day: dt.date) -> bool:
+        return (digest_dir / f"{day.isoformat()}.md").exists()
+
+    if sent(today):
+        return False, t("gate.already_sent", date=today)
+    if now_london.hour < earliest_hour and sent(today - dt.timedelta(days=1)):
+        return False, t("gate.too_early", hour=earliest_hour)
     return True, ""

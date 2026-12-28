@@ -1,4 +1,4 @@
-"""读取配置文件和 .env。密钥只从环境变量读；配置文件所在目录如果有 .env，先把它加载进环境变量。"""
+"""Load config.yaml and .env. Secrets are read from environment variables only, never from config.yaml."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,13 +8,14 @@ import yaml
 
 try:
     from dotenv import load_dotenv
-except ImportError:  # 云端不需要 .env
+except ImportError:  # optional: a scheduled run gets its secrets from the environment
     load_dotenv = None
 
-LOCAL_TZ = ZoneInfo("Europe/London")  # 日报日期、定时检查都按英国时间
+LOCAL_TZ = ZoneInfo("Europe/London")  # digest dates and the scheduling gate follow UK time
 
 
 def load_env(root: Path) -> None:
+    """Add the variables of ``root/.env``, if there is one, to the environment."""
     if load_dotenv:
         load_dotenv(root / ".env")
 

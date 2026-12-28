@@ -1,0 +1,239 @@
+# Portfolio section: everything written by finfluencer_digest.portfolio. Same keys and placeholders as locales/zh.
+
+portfolio:
+  title: "Your portfolio"
+  empty: "(No holdings data yet.)"
+  manual_broker: "Manual"          # broker label of the manual holdings file when it does not name one
+  no_value: "n/a"
+  terminators: ".;"                # trimmed from the end of a point before points are joined into one line
+  after_citation: ". "             # trimmed when it follows the citation that ends a news item: "... (09-22 Reuters)."
+  not_a_source: "news, media"      # words that do not name a source when they stand alone in a citation
+
+  source:
+    longbridge: "Longbridge"
+    yahoo: "Yahoo Finance"
+
+  progress:
+    holding: "  Analyzing holding {symbol}..."
+    analysis_failed: "  Holdings analysis failed ({error})"
+
+  price_time:
+    intraday: "intraday"
+    close: "{date} close"
+
+  overview:
+    as_of: "{broker} {date}"
+    as_of_undated: "{broker} (undated)"
+    intro: "Holdings as of: {as_of}. Prices: {sources}; price dates are in the holding details below."
+    no_prices: "currently unavailable"
+    totals: "stocks {stocks}, cash about {cash}, total about {total} (HKD converted at {rate} per USD)"
+    totals_with_funds: "stocks {stocks}, cash about {cash}, funds about {funds} (at net asset value when the holdings were last updated), total about {total} (HKD converted at {rate} per USD)"
+    summary: "**Overview:** {totals}. {day}."
+    summary_with_gain: "**Overview:** {totals}. {day}; versus cost: {gain} ({percent})."
+    stale: "**Note:** some holdings data is out of date ({sources}). If you have traded since, the values, weights and gains below are wrong; please update it."
+    stale_source:
+      one: "{broker}: {n} day old"
+      other: "{broker}: {n} days old"
+
+  day:
+    none: "No new prices (market closed, or the data source has not updated)"
+    intraday: "Today so far"
+    latest: "Latest session"
+    latest_partly_intraday: "Latest session ({markets} still trading)"
+    change: "{label}: {amount}"
+    change_excluding: "{label}: {amount} (excluding {symbols}, previous close missing)"
+    market:
+      US: "US"
+      HK: "Hong Kong"
+
+  table:
+    header: "| Stock | Last price | vs. cost | Weight | Evidence |"   # five columns are all a phone screen can show
+    gain: "{percent} ({amount})"
+
+  risk:
+    title: "Risk flags"
+    none: "No flags today"
+    holding: "**{symbol}**: {alerts}"
+    weight: "{weight} of stock value (alert above {limit})"
+    below_cost: "{percent} below cost"
+    below_average: "{percent} below the 200-day average"
+    earnings: "earnings expected {date}"
+    theme: "**Theme concentration**: {symbols} share the theme \"{theme}\", together {weight} of stock value"
+    missing_cost: "**Missing cost price**: {symbols} not included in the gain versus cost (add the cost in {file})"
+    token_expired: "**Longbridge token expired** ({date}): prices now come from Yahoo Finance and Longbridge news is missing; renew the access token on the Longbridge open platform to restore both"
+    token_expiring: "**Longbridge token expiring**: valid until {date}; renew the access token on the Longbridge open platform"
+
+  market:
+    title: "Market"
+    unavailable: "(Market data is currently unavailable.)"
+    sentence: "{indices}."
+    intraday: "{name} {day} intraday, {month} over 1 month"
+    close: "{name} {day} at the last close, {month} over 1 month"
+    vix_calm: "{name} {level} (usually read as calm)"
+    vix_tense: "{name} {level} (usually read as nervous)"
+    vix_panic: "{name} {level} (usually read as panic)"
+
+  details:
+    title: "Holding details"
+    no_analysis: "(The evidence analysis failed this time; only the data is shown.)"
+    unchanged_title: "Holdings without a new price"
+    unchanged: "{symbols}: market closed or data source not updated, cards omitted."
+    disclaimer: "The evidence reading is Gemini's summary of public data, not a recommendation to buy or sell."
+
+  card:
+    title: "{symbol} {name}"
+    title_with_price: "{symbol} {name} | {price} ({when}, {change})"
+    title_with_lean: "{symbol} {name} | {price} ({when}, {change}) | {lean}"
+    no_data: "(Market data is currently unavailable.)"
+    data: "**Data:** {facts}"
+    bull: "**Bull case:** {points}"
+    bear: "**Bear case:** {points}"
+    news: "**News:** {items}"
+    commentators:
+      one: "**Commentators:** {tally} in the last {n} day; today {channel} ({stance}): {reason}"
+      other: "**Commentators:** {tally} in the last {n} days; today {channel} ({stance}): {reason}"
+    watch: "**Watch:** {points}"
+    verdict: "**Bottom line:** {text}"
+    month: "1 month {percent}"
+    month_outperformed: "1 month {percent}, outperformed {benchmark} by {gap} pp"
+    month_underperformed: "1 month {percent}, underperformed {benchmark} by {gap} pp"
+    position:
+      one: "{broker}: {n} share at {cost}, {percent}"
+      other: "{broker}: {n} shares at {cost}, {percent}"
+    analysts: "Analysts: {buy} of {n} rate it a buy, mean target {upside}"
+    forward_pe: "Forward P/E {ratio}"
+    trailing_pe: "Trailing P/E {ratio}"
+    earnings: "Earnings {date}"
+    good_news: "Positive: {item}"
+    bad_news: "Negative: {item}"
+    headline: "{date} {source}: {title}"
+    stance_count: "{n} {stance}"
+    no_stance: "no clear stance"     # the tally when every recorded stance is outside the three labels
+
+  commentary:
+    view: "{date} {channel} ({stance}): {reason}"
+    other_symbol: "(refers to {symbol}) {reason}"
+
+  # Keys and values of the JSON sent to Gemini. The prompt (prompts/<language>/holdings.md) refers to some of them.
+  payload:
+    symbol: "symbol"
+    name: "name"
+    price: "price"
+    last: "last"
+    price_time: "price time"
+    change: "change from previous session"
+    five_days: "5 days"
+    one_month: "1 month"
+    year_to_date: "year to date"
+    range_52_weeks: "52-week closing range"
+    range_20_days: "20-day range"
+    range_60_days: "60-day range"
+    moving_averages: "moving averages"
+    moving_average: "{days}-day"
+    technicals: "technicals"
+    relative: "versus benchmark"
+    analysts: "analysts"
+    valuation: "valuation"
+    earnings_date: "earnings date"
+    news: "recent news"
+    news_item: "{date} | {source} | {title} | {summary}"
+    commentators: "commentator views"
+    no_data: "no data"
+    outperformed: "1 month: stock {stock}, benchmark {benchmark} {sector}; the stock outperformed by {gap} percentage points"
+    underperformed: "1 month: stock {stock}, benchmark {benchmark} {sector}; the stock underperformed by {gap} percentage points"
+    no_analysts: "no analyst coverage"
+    analyst_consensus:
+      one: "{n} analyst: {buy} buy, {hold} hold, {sell} sell; mean target {mean}, low {low}, high {high}"
+      other: "{n} analysts: {buy} buy, {hold} hold, {sell} sell; mean target {mean}, low {low}, high {high}"
+    forward_pe: "forward P/E"
+    trailing_pe: "trailing 12-month P/E"
+    valuation_note: "note"
+    low_trailing_pe: "trailing 12-month earnings may include one-off gains; the forward P/E better reflects the current valuation"
+
+technicals:
+  label:
+    trend: "trend"
+    rsi: "RSI"
+    momentum: "momentum"
+    volume: "volume"
+
+  # Full sentences for Gemini.
+  describe:
+    trend:
+      uptrend: "Bullish alignment: the price is above the 20, 50 and 200-day averages, which are stacked in that order; usually read as an uptrend"
+      downtrend: "Bearish alignment: the price is below the 20, 50 and 200-day averages, which are stacked in that order; usually read as a downtrend"
+      above_all: "The price is above the 20, 50 and 200-day averages, but they are not yet stacked in order; the trend is fairly strong"
+      below_all: "The price is below the 20, 50 and 200-day averages, but they are not in bearish alignment; the trend is fairly weak"
+      mixed_strong: "Mixed averages: the price is {short}, {medium} and {long}; the long-term trend is fairly strong"
+      mixed_weak: "Mixed averages: the price is {short}, {medium} and {long}; the long-term trend is fairly weak"
+    average:
+      above: "above the {days}-day average ({value})"
+      below: "below the {days}-day average ({value})"
+    rsi:
+      overbought: "{value}, overbought: a fast short-term rise that often carries pullback risk"
+      oversold: "{value}, oversold: a fast short-term fall that is often followed by a technical rebound"
+      neutral: "{value}, neutral range (30-70)"
+    macd:
+      above: "MACD is above its signal line, so short-term momentum is fairly strong"
+      below: "MACD is below its signal line, so short-term momentum is fairly weak"
+      with_crossover: "{momentum}; {crossover}"
+      bullish_crossover:
+        one: "bullish crossover {n} trading day ago"
+        other: "bullish crossover {n} trading days ago"
+      bearish_crossover:
+        one: "bearish crossover {n} trading day ago"
+        other: "bearish crossover {n} trading days ago"
+      bullish_crossover_latest: "bullish crossover in the latest session"
+      bearish_crossover_latest: "bearish crossover in the latest session"
+    volume:
+      high: "Last session at {ratio}x the 20-day average: clearly elevated, a sign of rising disagreement or attention"
+      low: "Last session at {ratio}x the 20-day average: light, quiet trading"
+      normal: "Last session at {ratio}x the 20-day average: normal"
+
+  # Short phrases for the holding cards.
+  brief:
+    trend:
+      uptrend: "Averages in bullish alignment, uptrend"
+      downtrend: "Averages in bearish alignment, downtrend"
+      above_all: "Above all moving averages, trend fairly strong"
+      below_all: "Below all moving averages, trend fairly weak"
+      mixed_strong: "Mixed moving averages, long-term trend fairly strong"
+      mixed_weak: "Mixed moving averages, long-term trend fairly weak"
+    rsi:
+      overbought: "RSI {value}, overbought"
+      oversold: "RSI {value}, oversold"
+    macd:
+      bullish_crossover:
+        one: "MACD bullish crossover {n} trading day ago"
+        other: "MACD bullish crossover {n} trading days ago"
+      bearish_crossover:
+        one: "MACD bearish crossover {n} trading day ago"
+        other: "MACD bearish crossover {n} trading days ago"
+      bullish_crossover_latest: "MACD bullish crossover in the latest session"
+      bearish_crossover_latest: "MACD bearish crossover in the latest session"
+    volume: "Volume {ratio}x the 20-day average"
+
+news:
+  source:
+    longbridge: "Longbridge"
+    finnhub: "Finnhub"
+    google: "Google News"
+    yahoo: "Yahoo Finance"
+  unnamed_yahoo_publisher: "Yahoo Finance"
+  failed: "  {source}: could not fetch news for {symbol} ({error})"
+
+longbridge:
+  language: "en"                   # LONGBRIDGE_LANGUAGE: the language Longbridge returns names and news in
+  quotes_failed: "  Longbridge: could not fetch quotes ({error})"
+
+schema:
+  HoldingAnalysis:
+    symbol: "The symbol exactly as given"
+    theme: "Broad investment theme, 1 to 4 words"
+    good_news: "The most important good news in the recent news list, at most 1 item: one sentence with the gist, at most 20 words (do not copy the headline), ending with its date and source in parentheses, like (MM-DD Source)"
+    bad_news: "The most important bad news in the recent news list, at most 1 item: one sentence with the gist, at most 20 words (do not copy the headline), ending with its date and source in parentheses, like (MM-DD Source)"
+    bull_points: "Reasons to be bullish, at most 2, only information from news, earnings or commentators, at most 20 words each; empty if there are none"
+    bear_points: "Reasons to be bearish, at most 2, only information from news, earnings or commentators, at most 20 words each; empty if there are none"
+    watch: "The 2 signals most worth watching next, such as key price levels, earnings or industry data, at most 20 words each; name the signal itself, without starting with \"Watch\""
+    lean: "Which way the evidence leans overall; exactly one of: leaning bullish, leaning bearish, mixed"
+    lean_reason: "One sentence on why the evidence leans that way, at most 25 words"

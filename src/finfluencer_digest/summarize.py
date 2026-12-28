@@ -1,106 +1,107 @@
-"""给 Gemini 的输出格式和提示词；看视频、整理 X 帖子、写“今日共识与分歧”。"""
+"""The requests to Gemini: summarize a video, summarize an X account's posts, write the consensus section."""
 from __future__ import annotations
 
 import json
 import re
 
 from google.genai import types
-from pydantic import BaseModel, Field
 
 from . import x_posts
-from .aggregate import stance_roster, stock_mentions, symbol_aliases
+from .aggregate import stance_label, stance_roster, stock_mentions, symbol_aliases
+from .i18n import join, prompt, t
+from .schemas import VideoSummary, localized
 
 
-class StockView(BaseModel):
-    symbol: str = Field(description="美股代码，如 NVDA；ETF 或指数也可以，如 QQQ、SPY。不确定就留空字符串")
-    name: str = Field(description="公司或产品名称")
-    stance: str = Field(description="博主态度，只能是：看多、看空、中性")
-    reason: str = Field(description="博主给出的理由，一句话")
+def reply_config(thinking: str | None = None, **kwargs) -> types.GenerateContentConfig:
+    """``thinking`` is low, medium or high; without it the model's default applies.
+
+    Recent models default to high, which takes several minutes per video.
+    """
+    if thinking:
+        kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=thinking)
+    return types.GenerateContentConfig(**kwargs)
 
 
-class VideoSummary(BaseModel):
-    is_market_related: bool = Field(description="视频是否主要在讲股市、宏观经济或投资")
-    one_line: str = Field(description="一句话概括视频的核心结论")
-    main_points: list[str] = Field(description="3-5 条核心观点，每条一句话，按博主的立场陈述")
-    stocks: list[StockView] = Field(description="视频中明确讨论到的个股、ETF 或指数")
-    key_facts: list[str] = Field(description="视频中引用的具体数据或事实（带数字），最多 5 条")
-    risks: list[str] = Field(description="博主提到的风险或反面因素，最多 3 条")
+def summarize_video(llm, cfg: dict, v: dict) -> tuple:
+    """Have Gemini watch one video. Returns ``(summary, model used, usage metadata)``.
 
-
-VIDEO_PROMPT = """你是一名客观的财经内容整理员。请完整观看这个 YouTube 视频（博主：{channel}，标题：{title}），提炼博主本人的观点。
-要求：
-1. 只转述博主说了什么，不要加入你自己的判断或建议。
-2. 事实（有具体数字或来源）放 key_facts；预测、判断等观点放 main_points。
-3. 股票用美股代码；博主没有明确表态的记为“中性”。
-4. 金额和单位严格按博主原话：中文的万、亿、千亿、万亿，英文的 million、billion、trillion 不能换算错位（例如“三千亿美元”不能写成“30 亿美元”）；听不清或不确定的数字宁可不写进 key_facts。
-5. 语音转写常有同音错字，按上下文改成正确的词（例如“任性”在讲经济时多半是“韧性”），公司名、人名、术语尤其注意。
-6. 全部用简体中文，不要出现繁体字。"""  # noqa: E501
-
-SYNTH_PROMPT = """下面是今天 {n} 个财经博主视频的结构化摘要（JSON），以及程序统计好的每只股票看多、看空、中性的博主名单。请写“今日共识与分歧”，分三组：
-- **共识**：多位博主一致的判断，注明是哪几位
-- **分歧**：对同一问题或同一只股票看法相反的地方，注明各方观点
-- **值得自己核实**：博主给出的关键说法中，最需要读者自己去核实的（最多 2 条）
-要求：
-1. 只依据下面 JSON 里博主明确表达的内容；博主只是引用数据、没有表态的，不要写成他看多或看空。
-2. 写某只股票由哪些博主看多、看空或中性时，必须与“博主名单”完全一致，不得增减或改换立场。
-3. 只整理博主观点，不给出你自己的买卖建议。
-4. 不要输出任何标题，直接用 **共识**、**分歧**、**值得自己核实** 三个加粗小标题加 Markdown 列表；总共不超过 6 条，每条一句话；用简体中文。
-5. 只有一位博主时，只写该博主最值得注意的 3 条。
-
-博主名单：
-{roster}
-
-摘要：
-{data}"""  # noqa: E501
-
-
-def summarize_video(llm, cfg: dict, v: dict):
-    """让 Gemini 看一个视频。返回（整理结果，实际用的模型，用量）；在线程里运行，用量由调用方在主线程记账。"""
+    Runs in a worker thread, so the usage is handed back for the caller to record on the main thread.
+    """
     resp, model = llm.generate(
         cfg["video_models"], label=f"video:{v['id']}",
         contents=types.Content(role="user", parts=[
-            types.Part(file_data=types.FileData(file_uri=v["url"]),
+            types.Part(file_data=types.FileData(file_uri=v["url"], mime_type="video/mp4"),
+                       # Sample frames at a fixed rate. By default, recent models decide for themselves how to watch
+                       # and ignore the frame rate and the end offset below.
+                       media_processing="STATIC",
                        video_metadata=types.VideoMetadata(fps=cfg["video_fps"],
                                                           end_offset=f"{cfg.get('max_minutes', 50) * 60}s")),
-            types.Part(text=VIDEO_PROMPT.format(channel=v["channel"], title=v["title"])),
+            types.Part(text=prompt("video", channel=v["channel"], title=v["title"])),
         ]),
-        config=types.GenerateContentConfig(
+        config=reply_config(
+            cfg.get("video_thinking"),
             response_mime_type="application/json",
-            response_schema=VideoSummary,
+            response_schema=localized(VideoSummary),
             media_resolution=types.MediaResolution.MEDIA_RESOLUTION_LOW,
         ),
     )
     if resp.parsed is None:
-        raise ValueError(f"Gemini 没有返回有效结果：{(resp.text or '')[:200]}")
+        raise ValueError(t("errors.no_valid_result_text", text=(resp.text or "")[:200]))
     return resp.parsed, model, resp.usage_metadata
 
 
 def x_channel_name(account: dict) -> str:
-    """X 账号在日报里显示的博主名。"""
-    return f"{account['name']}（X）"
+    """The commentator name under which an X account appears in the digest."""
+    return t("digest.x_channel", name=account["name"])
 
 
 def summarize_x(llm, cfg: dict, account: dict, posts: list[dict], today: str) -> tuple[dict, VideoSummary]:
-    """把一个 X 账号的新帖子当作一个“视频”整理。返回（条目信息，整理结果）；失败时抛异常。"""
-    v = {"channel": x_channel_name(account), "title": f"最近 {len(posts)} 条帖子",
+    """Summarize an account's new posts as if they were one video. Returns ``(item, summary)``."""
+    v = {"channel": x_channel_name(account), "title": t("digest.x_title", n=len(posts)),
          "url": f"https://x.com/{account['handle']}", "id": f"x:{account['handle']}:{today}",
          "published": posts[0]["time"], "note": account.get("note", "")}
     resp = llm.ask(cfg["synth_models"], label=f"x:{account['handle']}", contents=x_posts.prompt_for(account, posts),
-                   config=types.GenerateContentConfig(response_mime_type="application/json",
-                                                      response_schema=VideoSummary))
+                   config=reply_config(cfg.get("synth_thinking"), response_mime_type="application/json",
+                                       response_schema=localized(VideoSummary)))
     if resp.parsed is None:
-        raise ValueError("Gemini 没有返回有效结果")
+        raise ValueError(t("errors.no_valid_result"))
     return v, resp.parsed
 
 
 def synthesize(llm, cfg: dict, results: list) -> str:
-    data = json.dumps([{"博主": v["channel"], "标题": v["title"], **s.model_dump()} for v, s in results],
-                      ensure_ascii=False)
-    roster = stance_roster(stock_mentions(results, symbol_aliases(cfg)))
-    prompt = SYNTH_PROMPT.format(n=len(results), roster=json.dumps(roster, ensure_ascii=False), data=data)
+    """Write the consensus section. If the model fails, fall back to the stances counted by the program."""
+    data = json.dumps([{t("digest.payload_channel"): v["channel"], t("digest.payload_title"): v["title"],
+                        **summary.model_dump()} for v, summary in results], ensure_ascii=False)
+    channels = {v["channel"] for v, _ in results}
+    roster = _localized_roster(stance_roster(stock_mentions(results, symbol_aliases(cfg))))
+    if len(channels) == 1:
+        contents = prompt("single", channel=next(iter(channels)), data=data)
+    else:
+        contents = prompt("synthesis", n=len(results), roster=json.dumps(roster, ensure_ascii=False), data=data)
     try:
-        text = llm.ask(cfg["synth_models"], label="synth", contents=prompt).text
-    except Exception:
-        return "（今天的汇总生成失败，请直接看下面各博主要点。）"
-    text = re.sub(r"^#+\s*今日共识与分歧\s*\n?", "", text.strip(), flags=re.M)
-    return re.sub(r"^#+\s*(.+)$", r"**\1**", text, flags=re.M)  # 模型偶尔自带标题，统一改成加粗小标题
+        text = llm.ask(cfg["synth_models"], label="synth", contents=contents,
+                       config=reply_config(cfg.get("synth_thinking"))).text.strip()
+    except Exception as e:
+        print(t("pipeline.synthesis_failed", error=type(e).__name__), flush=True)
+        return t("digest.single_fallback") if len(channels) == 1 else _roster_text(roster)
+    # The model occasionally adds headings against instructions: drop a repeated section title, turn others into bold
+    title = re.escape(t("digest.synthesis_heading"))
+    text = re.sub(rf"^#+\s*{title}\s*\n?", "", text, flags=re.M | re.I)
+    return re.sub(r"^#+\s*(.+)$", r"**\1**", text, flags=re.M)
+
+
+def _localized_roster(roster: dict[str, dict]) -> dict[str, dict]:
+    """The roster with its groups and stances named in the active language, as the prompt refers to them."""
+    return {t(f"digest.{group}"): {symbol: {stance_label(code): names for code, names in views.items()}
+                                   for symbol, views in stocks.items()}
+            for group, stocks in roster.items()}
+
+
+def _roster_text(roster: dict[str, dict]) -> str:
+    out = [t("digest.roster_intro"), ""]
+    for group, stocks in roster.items():
+        lines = [t("digest.roster_stock", symbol=symbol, views=t("common.clause_separator").join(
+                     t("digest.roster_view", names=join(names), stance=stance) for stance, names in views.items()))
+                 for symbol, views in stocks.items()]
+        out += [f"**{group}**", "", *(f"- {line}" for line in lines or [t("digest.roster_none")]), ""]
+    return "\n".join(out)

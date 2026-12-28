@@ -1,0 +1,26 @@
+# Configuration of the demo. The channels and the X account are invented, and so are the model names:
+# the replies are recorded in responses.json.
+language: en
+channels:
+  - name: Macro Desk Demo
+    id: UCdemo000000000000000001
+  - name: Silicon Ledger Demo
+    id: UCdemo000000000000000002
+  - name: Value Notebook Demo
+    id: UCdemo000000000000000003
+  - name: Chart Room Demo
+    id: UCdemo000000000000000004
+x_accounts:
+  - name: Tape Notes Demo
+    handle: tape_notes_demo
+    note: "Demo account: every channel, post, opinion and figure in this digest is invented."
+lookback_hours: 36
+max_videos_per_channel: 3
+skip_shorts: true
+max_workers: 1              # one at a time, so that every run prints the same output
+video_models: [demo-flash]
+synth_models: [demo-pro]
+video_fps: 0.2
+max_minutes: 50
+portfolio:
+  enabled: false

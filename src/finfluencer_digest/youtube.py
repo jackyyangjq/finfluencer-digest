@@ -1,4 +1,4 @@
-"""找新视频：先读频道的 RSS，失效时改用 YouTube 官方数据接口；按时间窗口、已处理记录和 Shorts 过滤。"""
+"""Find new videos: read each channel's RSS feed, or the YouTube Data API when the feed fails, then filter."""
 from __future__ import annotations
 
 import datetime as dt
@@ -6,17 +6,12 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from urllib.parse import quote, urlencode
-from urllib.request import Request, urlopen
 
+from .i18n import t
 from .llm import short_error
+from .web import http_get
 
 ATOM_NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
-
-
-def http_get(url: str) -> bytes:
-    req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urlopen(req, timeout=30) as r:
-        return r.read()
 
 
 def videos_from_rss(channel_id: str) -> list[dict]:
@@ -24,58 +19,65 @@ def videos_from_rss(channel_id: str) -> list[dict]:
 
 
 def parse_feed(xml: bytes) -> list[dict]:
-    """解析频道 RSS 订阅源（Atom 格式）里的视频。演示模式直接拿包内的 RSS 文件调用它。"""
+    """The videos in a channel's Atom feed. The demo calls this directly on its bundled feeds."""
     root = ET.fromstring(xml)
     videos = []
-    for e in root.findall("a:entry", ATOM_NS):
-        link = e.find("a:link", ATOM_NS).get("href", "")
+    for entry in root.findall("a:entry", ATOM_NS):
+        link = entry.find("a:link", ATOM_NS).get("href", "")
         videos.append({
-            "id": e.find("yt:videoId", ATOM_NS).text,
-            "title": e.find("a:title", ATOM_NS).text or "",
-            "published": dt.datetime.fromisoformat(e.find("a:published", ATOM_NS).text),
+            "id": entry.find("yt:videoId", ATOM_NS).text,
+            "title": entry.find("a:title", ATOM_NS).text or "",
+            "published": dt.datetime.fromisoformat(entry.find("a:published", ATOM_NS).text),
             "is_short": "/shorts/" in link,
         })
     return videos
 
 
 def videos_from_api(channel_id: str, api_key: str) -> list[dict]:
-    """RSS 失效时的备用方案：YouTube 官方数据接口（需要 YOUTUBE_API_KEY）。"""
+    """The same list from the YouTube Data API, for when RSS is down. The API does not say which videos are Shorts."""
     query = urlencode({"part": "snippet", "playlistId": "UU" + channel_id[2:], "maxResults": 10, "key": api_key})
     data = json.loads(http_get(f"https://www.googleapis.com/youtube/v3/playlistItems?{query}"))
     return [{
-        "id": it["snippet"]["resourceId"]["videoId"],
-        "title": it["snippet"]["title"],
-        "published": dt.datetime.fromisoformat(it["snippet"]["publishedAt"].replace("Z", "+00:00")),
+        "id": item["snippet"]["resourceId"]["videoId"],
+        "title": item["snippet"]["title"],
+        "published": dt.datetime.fromisoformat(item["snippet"]["publishedAt"].replace("Z", "+00:00")),
         "is_short": False,
-    } for it in data.get("items", [])]
+    } for item in data.get("items", [])]
 
 
 def find_new_videos(cfg: dict, seen: dict, *, now: dt.datetime, fetch_rss=videos_from_rss,
                     fetch_api=videos_from_api, yt_key: str | None = None) -> tuple[list[dict], list[str]]:
-    """返回（每位博主最近 lookback_hours 小时内没处理过的视频，获取失败的说明）。
-    now 是带时区的当前时间；yt_key 是 YouTube 官方接口的密钥，RSS 失效时才用，没有就不用备用方案。"""
+    """Unprocessed videos of the last ``lookback_hours``, and a message for every channel that could not be read.
+
+    ``now`` must be timezone-aware. The YouTube Data API is used only when RSS fails and ``yt_key`` is set.
+    """
     since = now - dt.timedelta(hours=cfg["lookback_hours"])
+    limit = cfg["max_videos_per_channel"]
     picked, errors = [], []
     for ch in cfg["channels"]:
         try:
-            vids = fetch_rss(ch["id"])
+            videos = fetch_rss(ch["id"])
         except Exception as e:
             try:
                 if not yt_key:
                     raise
-                vids = fetch_api(ch["id"], yt_key)
+                videos = fetch_api(ch["id"], yt_key)
             except Exception:
-                errors.append(f"频道「{ch['name']}」的视频列表获取失败：{short_error(e)}")
+                errors.append(t("pipeline.channel_failed", channel=ch["name"], error=short_error(e)))
                 continue
-        fresh = [v for v in vids
+        fresh = [v for v in videos
                  if v["published"] >= since and v["id"] not in seen
                  and not (v["is_short"] and cfg.get("skip_shorts", True))]
         fresh.sort(key=lambda v: v["published"], reverse=True)
-        for v in fresh[: cfg["max_videos_per_channel"]]:
+        if len(fresh) > limit:
+            print(t("pipeline.videos_deferred", channel=ch["name"], n=len(fresh) - limit))
+        for turn, v in enumerate(fresh[:limit]):
             v["channel"] = ch["name"]
             v["url"] = f"https://www.youtube.com/watch?v={v['id']}"
-            picked.append(v)
-    return picked, errors
+            picked.append((turn, v))
+    # The newest video of every channel first, then the second newest: when time or quota runs out,
+    # the channels at the end of the list are not always the ones left out.
+    return [v for _, v in sorted(picked, key=lambda pair: pair[0])], errors
 
 
 def find_channel_id(handle: str) -> str | None:

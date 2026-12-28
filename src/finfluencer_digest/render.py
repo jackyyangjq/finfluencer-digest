@@ -1,89 +1,132 @@
-"""拼日报 Markdown，并转成邮件用的 HTML。"""
+"""Build the digest as Markdown and convert it to HTML for the email."""
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 
 import markdown
 
-from .aggregate import STANCES, canonical_symbol, stock_mentions
+from .aggregate import STANCES, canonical_symbol, stance_label, stock_mentions
+from .i18n import join, t
+
+MAX_POINTS = 3  # per video; the remaining points, facts and risks only feed the consensus section
+MINE = "⭐ "  # marks stocks the reader holds or follows
 
 
-def build_digest(date_label: str, results: list, synth: str, failures: list, skipped: list, watch: set,
-                 usage_line: str = "", portfolio_md: str = "", held: frozenset = frozenset(),
-                 aliases: dict | None = None) -> str:
-    """aliases 是同公司代码表（aggregate.symbol_aliases）；统计、关注和持仓都按规范化后的代码对照。"""
-    channels = list(dict.fromkeys(v["channel"] for v, _ in results))
-    n_videos = sum(1 for v, _ in results if not v["id"].startswith("x:"))
-    title = "投资日报" if portfolio_md else "财经博主日报"
-    out = [f"# {title} · {date_label}", "", "以下只是数据整理和博主观点汇总，不构成投资建议。", ""]
+def digest_title(with_portfolio: bool) -> str:
+    return t("digest.title_with_portfolio" if with_portfolio else "digest.title")
+
+
+def build_digest(date_label: str, results: list, synthesis: str, *, failures: Collection[str] = (),
+                 skipped: Collection[tuple] = (), watch: Collection[str] = (), held: Collection[str] = (),
+                 aliases: dict | None = None, portfolio_md: str = "", portfolio_detail: str = "",
+                 usage_line: str = "") -> str:
+    """The digest in reading order: portfolio overview, consensus, watchlist, stock table, key points per commentator,
+    portfolio detail, then what was skipped or failed.
+
+    ``aliases`` comes from ``aggregate.symbol_aliases``; mentions, watchlist and holdings are all compared by
+    canonical symbol.
+    """
+    out = [f"# {t('digest.heading', title=digest_title(bool(portfolio_md)), date=date_label)}", "",
+           t("digest.disclaimer"), ""]
     if portfolio_md:
         out += [portfolio_md, ""]
-    if not results:
-        out += ["## 博主观点", "", "今天没有需要整理的新视频。", ""]
+    if results:
+        out += _commentary(results, synthesis, watch, held, aliases)
     else:
-        out += ["## 今日共识与分歧", "",
-                f"今天整理了 {n_videos} 个新视频"
-                + (f"和 {len(results) - n_videos} 个 X 账号的帖子" if len(results) > n_videos else "")
-                + f"，来自 {len(channels)} 位博主：{'、'.join(channels)}。", "",
-                synth, ""]
-
-        mentions = stock_mentions(results, aliases)
-        watch_c = {canonical_symbol(x, aliases) for x in watch}
-        held_c = {canonical_symbol(x, aliases) for x in held}
-        hits = [sym for sym in sorted(watch_c - held_c) if sym in mentions]  # 持有的股票已在“我的持仓”里列出
-        if hits:
-            out += ["## 你关注的股票", ""]
-            for sym in hits:
-                out += [f"**{sym}**（{mentions[sym]['name']}）", ""]
-                out += [f"- {r}" for r in mentions[sym]["reasons"]]
-                out.append("")
-
-        def n_channels(a):
-            return len({c for s in STANCES for c in a[s]})
-        mine = watch_c | held_c
-        # 只列被 2 位以上博主提到的，或你持有、关注的
-        listed = {sym: a for sym, a in mentions.items() if n_channels(a) >= 2 or sym in mine}
-        if listed:
-            def cell(names):
-                return f"{len(names)}（{'、'.join(names)}）" if names else ""
-            ranked = sorted(listed.items(), key=lambda kv: -sum(len(kv[1][s]) for s in STANCES))
-            out += ["## 个股提及统计", "", "| 代码 | 名称 | 看多 | 看空 | 中性 |", "|---|---|---|---|---|"]
-            for sym, a in ranked:
-                mark = "⭐ " if sym in mine else ""
-                out.append(f"| {mark}{sym} | {a['name']} | {cell(a['看多'])} | {cell(a['看空'])} | {cell(a['中性'])} |")
-            out.append("")
-
-        out += ["## 各博主要点", ""]
-        for v, s in sorted(results, key=lambda r: channels.index(r[0]["channel"])):
-            out += [f"### {v['channel']}：[{v['title']}]({v['url']})", ""]
-            if v.get("note"):
-                out += [f"*{v['note']}*", ""]
-            out += [f"**一句话**：{s.one_line}", ""]
-            if s.main_points:
-                out += [f"- {p}" for p in s.main_points[:3]] + [""]  # 提到的数据和风险只用于汇总，不进邮件
-
+        out += [f"## {t('digest.empty_heading')}", "", t("digest.no_videos"), ""]
+    if portfolio_detail:
+        out += [portfolio_detail, ""]
     if skipped:
-        out += (["---", "", "以下内容与投资无关，已跳过：", ""]
-                + [f"- {v['channel']}：{v['title']}" for v, _ in skipped] + [""])
+        out += ["---", "", t("digest.skipped"), ""]
+        out += [f"- {t('digest.skipped_item', channel=v['channel'], title=v['title'])}" for v, _ in skipped] + [""]
     if failures:
-        out += (["---", "", "以下内容处理失败（仍在时间范围内的视频，下次运行会再试）：", ""]
-                + [f"- {f}" for f in failures] + [""])
+        out += ["---", "", t("digest.failures"), "", *(f"- {f}" for f in failures), ""]
     if usage_line:
         out += ["---", "", usage_line, ""]
     return "\n".join(out)
 
 
-HTML_TEMPLATE = """<html><head><meta charset="utf-8"><style>
-body{{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:760px;margin:auto;line-height:1.6;color:#222}}
-table{{border-collapse:collapse}} td,th{{border:1px solid #ddd;padding:4px 8px;font-size:14px}}
-</style></head><body>{body}</body></html>"""  # noqa: E501
+def _commentary(results: list, synthesis: str, watch: Collection[str], held: Collection[str],
+                aliases: dict | None) -> list[str]:
+    channels = list(dict.fromkeys(v["channel"] for v, _ in results))
+    n_accounts = sum(v["id"].startswith("x:") for v, _ in results)
+    if n_accounts == len(results):
+        items = t("digest.coverage_accounts_only", n=n_accounts)
+    else:
+        items = t("digest.coverage_videos", n=len(results) - n_accounts)
+        items += t("digest.coverage_accounts", n=n_accounts) if n_accounts else ""
+    heading = t("digest.synthesis_heading" if len(channels) > 1 else "digest.single_heading")
 
+    mentions = stock_mentions(results, aliases)
+    watch = {canonical_symbol(s, aliases) for s in watch}
+    held = {canonical_symbol(s, aliases) for s in held}
+    return [f"## {heading}", "", t("digest.coverage", items=items, n=len(channels), names=join(channels)), "",
+            synthesis, "",
+            *_watchlist(mentions, watch - held),  # held stocks already have a card in the portfolio section
+            *_stock_table(mentions, watch | held),
+            *_key_points(results, channels)]
+
+
+def _watchlist(mentions: dict, symbols: set[str]) -> list[str]:
+    hits = [s for s in sorted(symbols) if s in mentions]
+    if not hits:
+        return []
+    out = [f"## {t('digest.watchlist_heading')}", ""]
+    for symbol in hits:
+        m = mentions[symbol]
+        out += [t("digest.stock_title", symbol=symbol, name=m["name"]), ""]
+        out += [f"- {t('digest.view', channel=channel, stance=stance_label(stance), reason=reason)}"
+                for channel, stance, reason in m["reasons"]]
+        out.append("")
+    return out
+
+
+def _stock_table(mentions: dict, mine: set[str]) -> list[str]:
+    """Stocks mentioned by two or more commentators, and any stock of the reader's own."""
+    def commentators(m: dict) -> set[str]:
+        return {channel for code in STANCES for channel in m[code]}
+
+    def cell(names: list[str]) -> str:
+        return t("digest.table_cell", n=len(names), names=join(names)) if names else ""
+
+    listed = {s: m for s, m in mentions.items() if len(commentators(m)) >= 2 or s in mine}
+    if not listed:
+        return []
+    out = [f"## {t('digest.mentions_heading')}", "", t("digest.table_header"), "|---|---|---|---|---|"]
+    for symbol, m in sorted(listed.items(), key=lambda item: -sum(len(item[1][code]) for code in STANCES)):
+        name = m["name"].replace("|", "/")  # a pipe would shift the table columns
+        cells = " | ".join(cell(m[code]) for code in STANCES)
+        out.append(f"| {MINE if symbol in mine else ''}{symbol} | {name} | {cells} |")
+    return [*out, ""]
+
+
+def _key_points(results: list, channels: list[str]) -> list[str]:
+    out = [f"## {t('digest.points_heading')}", ""]
+    for v, summary in sorted(results, key=lambda r: channels.index(r[0]["channel"])):
+        out += [f"### {t('digest.item_title', channel=v['channel'], title=v['title'], url=v['url'])}", ""]
+        if v.get("note"):
+            out += [f"*{v['note']}*", ""]
+        out += [t("digest.one_line", text=summary.one_line), ""]
+        if summary.main_points:
+            out += [f"- {point}" for point in summary.main_points[:MAX_POINTS]] + [""]
+    return out
+
+
+HTML_TEMPLATE = """<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>
+body{{font-family:{font_family};max-width:760px;margin:auto;line-height:1.6;color:#222;padding:0 8px}}
+h1{{font-size:22px}} h2{{font-size:19px;border-bottom:1px solid #ddd;padding-bottom:4px}} h3{{font-size:16px}} ul{{padding-left:20px}}
+table{{border-collapse:collapse}} td,th{{border:1px solid #ddd;padding:4px 6px;font-size:14px;text-align:left}}
+</style></head><body>{body}</body></html>"""  # noqa: E501
 
 LIST_ITEM = re.compile(r"\s*([-*+]|\d+\.)\s")
 
 
 def fix_md_lists(md_text: str) -> str:
-    """邮件排版要求列表前后有空行、子列表缩进 4 格；Gemini 写的内容常不满足，这里补齐。"""
+    """Add the blank lines around lists and the four-space indent of nested lists that Python-Markdown requires.
+
+    Text written by Gemini often has neither, and would render as one run-on paragraph.
+    """
     out = []
     for line in md_text.splitlines():
         line = re.sub(r"^ {2,3}(?=[-*+] |\d+\. )", "    ", line)
@@ -99,5 +142,5 @@ def fix_md_lists(md_text: str) -> str:
 
 
 def to_html(md: str) -> str:
-    """日报 Markdown 转成邮件正文 HTML（先补齐列表排版）。"""
-    return HTML_TEMPLATE.format(body=markdown.markdown(fix_md_lists(md), extensions=["tables"]))
+    body = markdown.markdown(fix_md_lists(md), extensions=["tables"])
+    return HTML_TEMPLATE.format(font_family=t("mail.font_family"), body=body)
