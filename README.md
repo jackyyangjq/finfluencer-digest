@@ -1,195 +1,187 @@
-# finfluencer-digest
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+    <img src="docs/assets/banner-light.svg" width="1280" alt="finfluencer-digest. Gemini watches the videos. Code counts the calls. You read one email.">
+  </picture>
+</p>
 
 **English** | [简体中文](README.zh-CN.md)
 
 [![CI](https://github.com/jackyyangjq/finfluencer-digest/actions/workflows/ci.yml/badge.svg)](https://github.com/jackyyangjq/finfluencer-digest/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/jackyyangjq/finfluencer-digest?label=release)](https://github.com/jackyyangjq/finfluencer-digest/releases/latest)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Daily digest of finance YouTubers and X accounts: Gemini watches the videos, extracts structured stock calls, aggregates consensus, and emails you.
+**One email a day that shows which stocks finance commentators are bullish or bearish on, and where they disagree.**
 
-Once a day it collects the new videos and posts from the accounts you follow and has Gemini watch each video straight from its YouTube link. It counts who is bullish or bearish on each ticker, writes up where the bloggers agree and disagree, and emails you the result. An optional section covers your own holdings: prices, technical indicators, news, and what the bloggers said about them.
+Designed and built by [Jiaqi Yang](https://github.com/jackyyangjq).
 
-**Language.** The digest and the prompts are in Simplified Chinese, because the digest is written for Chinese readers. The channels can be in any language: the example config follows 10 Chinese and 6 English YouTube channels and 1 English X account.
+| **84** | **431** | **2,066** | **$0** |
+|:---:|:---:|:---:|:---:|
+| digests delivered | videos watched | stock calls extracted | Gemini cost (free tier) |
 
-## What you get
+In production from 22 September to 27 December 2026, on versions 1.0 and 1.1.
 
-This is the top of [`docs/sample-digest.md`](docs/sample-digest.md), the output of `finfluencer-digest --demo`. In demo mode the channels, posts and model replies are made up; only the tickers are real.
+Gemini watches each new video straight from its YouTube URL, with no download and no transcript, and returns structured stock calls. Code counts those calls and decides which stocks show consensus or disagreement; the model only writes up the result. The pipeline runs unattended on free infrastructure, where models are often overloaded and scheduled jobs start hours late. Reliability is therefore a large part of the engineering, and version 1.2.0 responds to what three months in production showed.
 
-> # 财经博主日报 · 2026-09-23
->
-> 以下只是数据整理和博主观点汇总，不构成投资建议。
->
-> ## 今日共识与分歧
->
-> 今天整理了 3 个新视频和 1 个 X 账号的帖子，来自 4 位博主：示例博主·甲、示例博主·乙、示例博主·丙、示例交易员（X）。
->
-> **共识**
->
-> - 演示：示例博主·甲和示例博主·丙都看多 QQQ，理由分别是科技龙头盈利上修和降息预期。
-> - 演示：示例博主·乙和示例交易员（X）都看空 TSLA，都担心降价拖累利润。
->
-> **分歧**
->
-> - 演示：NVDA：示例博主·甲和示例交易员（X）看多（数据中心需求强劲、放量突破），示例博主·丙看空（估值已经透支）。
-> - 演示：AAPL：示例博主·丙看多（回购托底），示例博主·甲中性（换机潮还没出现）。
->
-> **值得自己核实**
->
-> - 演示：示例博主·甲说主要云厂商资本开支同比增长 40%（虚构数字），可以对照各家云厂商的财报。
-> - 演示：示例博主·乙说汽车业务毛利率降到 16%（虚构数字），可以对照特斯拉的季报。
->
-> ## 你关注的股票
->
-> …
+<p align="center">
+  <a href="docs/sample-digest.md"><img src="docs/assets/digest.png" width="100%" alt="The demo digest as an email: consensus and disagreements on the left, and a table of bullish, bearish and neutral calls per stock on the right"></a>
+</p>
 
-The full digest goes on with the tickers on your watchlist (你关注的股票), a table of bullish, bearish and neutral calls per ticker (个股提及统计), the key points of each video or X account (各博主要点), and a last line with the day's Gemini calls and tokens. It arrives as an HTML email with the Markdown as the plain-text part, and a copy is saved to `digests/`.
+<p align="center"><em>The demo digest. The tickers are real; every channel, opinion and figure in it is invented, and so are the calls in the banner. <a href="docs/sample-digest.md">Read it in full.</a></em></p>
+
+## Engineering highlights
+
+- **Gemini watches the video itself.** It receives the YouTube link and returns each stock call in a fixed format: the stock, the stance (bullish, bearish or neutral) and the reason. [`summarize.py`](src/finfluencer_digest/summarize.py) · [Watching video](docs/architecture.md#watching-video)
+- **Code decides what counts as consensus.** At least two commentators on one side and nobody on the other. In production the model sometimes called one person's view "consensus", so version 1.2.0 no longer lets it decide. [`stance_roster`](src/finfluencer_digest/aggregate.py) · [Consensus](docs/architecture.md#consensus)
+- **An overloaded model does not end the run.** In production the first-choice model answered about 76% of requests with "busy". Version 1.2.0 alternates between the better models and keeps one with a large daily quota in reserve. [`llm.py`](src/finfluencer_digest/llm.py) · [Model rotation](docs/architecture.md#model-rotation)
+- **A stuck request no longer blocks the email.** Every request and every stage has a time limit. When time is up, the digest goes out with what is ready. [`pipeline.py`](src/finfluencer_digest/pipeline.py) · [Time budgets](docs/architecture.md#time-budgets)
+- **News needs a real source.** On the News line of the optional portfolio section, an item written by the model appears only if the program fetched the source it cites. Quantities and costs never enter a prompt, and [a test](tests/test_analysis.py) enforces it. [`analysis.py`](src/finfluencer_digest/portfolio/analysis.py) · [Portfolio section](docs/architecture.md#portfolio-section)
 
 ## How it works
 
-```mermaid
-flowchart TD
-    feeds["YouTube channel RSS<br/>(YouTube Data API as fallback)"] --> findnew
-    xposts["X accounts<br/>(FxTwitter API)"] --> findnew
-    findnew["Find new items<br/>inside the lookback window, not seen before, no Shorts"] --> watchv
-    findnew --> readx
-    watchv["Gemini watches each video from its URL<br/>3 at a time, model fallback chain"] --> summ
-    readx["Gemini reads each account's new posts"] --> summ
-    summ["Structured JSON per video or account<br/>one-liner, key points, stock calls, facts, risks"] --> tally
-    summ --> synth
-    tally["Aggregate<br/>bullish / bearish / neutral per ticker"] --> renderd
-    synth["Synthesize<br/>consensus, disagreements, claims to check"] --> renderd
-    portf["Portfolio section<br/>(optional)"] -.-> renderd
-    renderd["Render the Markdown digest"] --> mail["Email via Gmail<br/>HTML + plain text"]
-    renderd --> archive[("digests/YYYY-MM-DD.md")]
-    tally --> callslog[("data/calls.jsonl")]
+A stock call is one commentator's view on one stock. Gemini returns it in a fixed format. This one is from the fictional demo:
+
+```json
+{
+  "symbol": "NVDA",
+  "name": "NVIDIA",
+  "stance": "bearish",
+  "reason": "The price already assumes years of flawless growth"
+}
 ```
 
-Real runs and the demo share one pipeline, `run_digest` in `cli.py`. After the email is sent, the IDs of processed videos and posts go to `state/seen.json` (kept for 60 days) so nothing is summarized twice, and the day's calls are appended to `data/calls.jsonl`. A video that fails is not marked as processed, so the next run retries it while it is still inside the lookback window (36 hours in the example config). `--demo` runs the same pipeline with the network and Gemini replaced by files shipped in the package: RSS feeds, an X API reply and recorded model responses.
+Two other demo commentators are bullish on NVDA, so the code reports a disagreement.
 
-## Design decisions
+```mermaid
+flowchart TD
+    gate(["Scheduled start<br/>Gate: is a digest due?"]) --> collect["Collect new YouTube videos<br/>and X posts"]
+    collect --> watch["Gemini watches the videos<br/>and reads the posts"]
+    watch --> calls["Structured summaries:<br/>ticker, stance, reason"]
+    calls --> tally["Code counts the stances,<br/>decides consensus<br/>and disagreement"]
+    calls --> write
+    tally --> write["Gemini writes the<br/>consensus section"]
+    calls -.-> portfolio["Optional portfolio section:<br/>prices, indicators, news"]
+    tally --> build["Build the digest"]
+    write --> build
+    portfolio -.-> build
+    build --> email(["Email"])
+    build --> archive[("Digest archive<br/>and call log")]
+    classDef gemini fill:#6d28d9,stroke:#a78bfa,color:#ffffff
+    classDef plain fill:transparent,stroke:#8b949e
+    class watch,write gemini
+    class gate,collect,calls,tally,portfolio,build,email,archive plain
+```
 
-### Gemini watches the video itself
+The two solid purple steps are Gemini requests; the optional portfolio section makes one more. Everything else is plain Python. Real runs, the demo and the tests share one function, [`run_digest`](src/finfluencer_digest/pipeline.py), which receives the model client, the clock and the feed readers as arguments. An unreadable channel, an overloaded model or a broken portfolio section is reported in the digest and does not stop it. The [architecture document](docs/architecture.md) covers each stage.
 
-Nothing is downloaded or transcribed. The YouTube URL goes to Gemini as `file_data.file_uri`, and Gemini watches and listens on its own. To keep that cheap, it samples 0.2 frames per second (`video_fps`) at low media resolution (`media_resolution`) and stops after the first 50 minutes of each video (`max_minutes`); finance videos are mostly talk, and this was measured at about 38 tokens per second of video. The costs: reading YouTube links is still a preview feature that Google may change or start charging for, only public videos work, and the free tier covers about 8 hours of video a day.
+## Three months in production
 
-### Models fall back in order
+- **Sources:** 16 YouTube channels (10 Chinese, 6 English) and 1 X account, which added 39 batches of posts.
+- **Stock calls:** 883 bullish, 350 bearish and 833 neutral, on 390 tickers.
+- **Model use:** 642 successful Gemini requests across three models, 27.8M input and 1.2M output tokens.
+- **Run time:** a median of about 23 minutes on a GitHub-hosted runner, 3 videos at a time.
 
-During a run, every Gemini request goes through `Gemini.generate` in `llm.py`, which tries a list of models in order. In the example config, videos use gemini-3.8-flash → gemini-3.5-flash → gemini-3.5-flash-lite, and the synthesis, X posts and portfolio analysis use `synth_models`, which lists the same three (with billing on, gemini-3.1-pro-preview can go first). Each model gets up to 3 attempts: errors that are usually temporary (no HTTP status code, or 500, 502, 503, 504) are retried after 30 and then 60 seconds (30 × 2^i), while any other error, such as 429 (quota or rate limit), moves on to the next model at once. If every model fails, the video or X account is listed as failed at the end of the digest and retried on the next run. The usage line at the bottom of each digest shows calls and tokens for the models that actually answered.
+The [reliability review](docs/reliability-review.md) covers 25 September to 27 December 2026. A digest was due on 94 days and went out on **81 (86%)**. The other 3 of the 84 digests were sent before the review period.
 
-### Scheduled runs pass a gate first
+| What went wrong | Days lost | Change in 1.2.0 |
+|---|:---:|---|
+| One Gemini request hung until the job was cancelled | 7 | Every request has a time limit |
+| GitHub started the run after midnight, and the "not before 8:00" rule rejected it | 6 | A missed day is made up at any hour |
 
-GitHub's free scheduler can start a run late or drop it when it is busy, so one fixed trigger time is not reliable. The deployment template ([`deploy/daily-digest.yml`](deploy/daily-digest.yml)) wakes up every 30 minutes from 07:10 to 10:40 UTC, and a gate job runs `finfluencer-digest gate` (`gate.py`) before anything else. The gate lets the run through only after 08:00 UK time, and only if today's `digests/YYYY-MM-DD.md` does not exist yet. The run commits that file back to the repository, so later checks that day stop at the gate, and a dropped check is simply caught up by the next one. The result is at most one email a day (one exception is listed under [Limitations](#limitations)); manual runs skip the gate.
+GitHub typically starts a scheduled run 4 to 12 hours late. The workflow is therefore scheduled 12 times a day, and a [gate](src/finfluencer_digest/gate.py) lets a run through only if today's digest is not in the archive yet. Version 1.2.0 also looks back 96 hours instead of 36, so that later runs pick up missed videos.
 
-### News bullets must cite a source the program fetched
+These figures describe versions 1.0 and 1.1; version 1.2.0 is the response. In a simulation with all three better models hanging, it still finished all 15 videos in 23.9 minutes. The [changelog](CHANGELOG.md) lists the changes.
 
-This applies to the optional portfolio section. Gemini sorts each holding's news from the last 7 days into good-news and bad-news bullets, and the output schema asks for every bullet to end with its date and source, such as (09-22 Reuters). `cited_only` in `portfolio/section.py` keeps a bullet only if that source matches a news item the program actually fetched from Longbridge, Finnhub, Google News or Yahoo Finance. That drops bullets where the model passed off a technical indicator as news or made up a source; if nothing is left, the card lists the fetched headlines instead. Gemini only sees public data here, such as tickers, prices, indicators, analyst targets, news and the bloggers' views, never your quantities, costs or amounts.
+## Quick start
 
-### Every call is logged for scoring later
-
-Each blogger's view on each ticker is appended to `data/calls.jsonl`, one JSON line per call: date, channel, video ID, ticker, name, stance (看多 / 看空 / 中性, that is bullish / bearish / neutral) and the one-sentence reason (`call_rows` in `aggregate.py`, `save_calls` in `state.py`). Lines are written only after the email has gone out, never in dry runs or the demo. The point is to score the bloggers later: set against the price moves that followed, the file gives each blogger's real hit rate (see [Roadmap](#roadmap)). The portfolio section already reads the past week of it back to show what bloggers said about each of your holdings.
-
-## Numbers
-
-| What | Number |
-|---|---|
-| Sources | 16 YouTube channels (10 Chinese, 6 English) |
-| One real run over all 16 channels (22 September 2026) | 16 videos (15 about markets, 1 skipped as off-topic), 17 Gemini calls including the synthesis |
-| Gemini usage in that run | gemini-3.5-flash: 12 calls, about 590k input and 38k output tokens<br>gemini-3.5-flash-lite: 5 calls, about 216k input and 3k output tokens |
-| Cost | $0, within Gemini's free tier |
-| A typical day (estimate) | about 12 new videos; the run takes about 15 minutes, 3 videos at a time |
-| Demo mode | no network, finishes in under 1 second |
-
-## Run it
-
-Needs Python 3.12 or later. The package is not on PyPI yet, so install it from GitHub and run the demo:
+The demo runs the whole pipeline on recorded model replies. It needs no configuration, keys or network access once installed. With [uv](https://docs.astral.sh/uv/), one command is enough:
 
 ```bash
-pip install "finfluencer-digest @ git+https://github.com/jackyyangjq/finfluencer-digest"
+uvx --from git+https://github.com/jackyyangjq/finfluencer-digest finfluencer-digest --demo
+```
+
+With pip, on Python 3.12 or later:
+
+```bash
+pip install git+https://github.com/jackyyangjq/finfluencer-digest
 finfluencer-digest --demo
 ```
 
-Or run it once with uv, without a permanent install:
+The digest is printed and saved to `demo-output/`. Prompts, messages and digests exist in English and Chinese; add `--lang zh` for the Chinese version.
+
+Real use needs a Gemini API key (the free tier is enough) and a Gmail account with an app password:
 
 ```bash
-uv tool run --from "git+https://github.com/jackyyangjq/finfluencer-digest" finfluencer-digest --demo
-```
-
-The demo runs the whole pipeline on made-up channels, posts and recorded model replies: no config, keys, network or email. It prints the digest and saves it to `demo-output/2026-09-23.md` (`--out DIR` picks another folder).
-
-For real use you need a Gemini API key (the free tier is enough) and a Gmail account with an app password. Three steps, in a folder of your own:
-
-```bash
-# 1. Config and keys: edit the channel list in config.yaml; fill in GEMINI_API_KEY, GMAIL_ADDRESS
-#    and GMAIL_APP_PASSWORD in .env (the file says where to get each one)
+# 1. Get the two settings files, then edit the channels in config.yaml and fill in the keys in .env
 curl -fsSLo config.yaml https://raw.githubusercontent.com/jackyyangjq/finfluencer-digest/main/config.example.yaml
 curl -fsSLo .env https://raw.githubusercontent.com/jackyyangjq/finfluencer-digest/main/.env.example
 
-# 2. Check the Gemini key and every configured model, the Gmail login, each channel and X account
+# 2. Check the key, the models, the mailbox and every channel
 finfluencer-digest --check
 
-# 3. One video end to end: the digest is saved to digests/, nothing is emailed or marked as processed
+# 3. Process one video and save the digest without sending an email
 finfluencer-digest --limit 1 --dry-run
 ```
 
-After that, `finfluencer-digest` does a real run; the digest goes to `GMAIL_ADDRESS` unless you set `EMAIL_TO`. Keys can also come from environment variables instead of `.env`. `--config PATH` points to a config elsewhere, and `state/`, `data/` and `digests/` are always written next to the config file. To add a channel, `finfluencer-digest --find-channel @handle` prints its ID. The portfolio section is off by default. It needs the extra (`pip install "finfluencer-digest[portfolio] @ git+https://github.com/jackyyangjq/finfluencer-digest"`), `portfolio.enabled: true` in `config.yaml` and a holdings file; see [the portfolio part of the deployment guide](deploy/README.md#portfolio-section-optional).
+`finfluencer-digest` without options then produces and sends the full digest. To run it every day on GitHub Actions, follow the [deployment guide](deploy/README.md), which also covers the portfolio section and exact delivery times.
 
-## Deploy
+## Quality
 
-It is built to run on GitHub Actions' free scheduler, with nothing left running on your own machine. A private repository of yours holds `config.yaml` (and holdings files, if you use the portfolio section), your keys go into Actions secrets, and each run installs a pinned release of this package and commits the digest and run records back. [`deploy/README.md`](deploy/README.md) walks through the setup, and [`deploy/daily-digest.yml`](deploy/daily-digest.yml) is the workflow to copy.
-
-## Limitations
-
-- Gemini's free tier handles about 8 hours of YouTube video a day. Reading YouTube links directly is still a preview feature, and Google may change the rules or start charging.
-- Only public videos work. Members-only videos end up in the list of failures at the end of the digest.
-- YouTube channel RSS feeds sometimes fail for cloud servers. If the digest keeps reporting 视频列表获取失败 ("could not fetch the video list"), get a YouTube Data API key and set it as `YOUTUBE_API_KEY`; the program then falls back to the API on its own.
-- X accounts are read through the free FxTwitter API, which is unofficial and may stop working. Failures are listed at the end of the digest and do not affect the rest.
-- The 08:00 cut-off and the digest date follow UK time (Europe/London), fixed in `config.py` for now.
-- One exception to one email a day: if there are new videos and every one of them fails, the run still emails the digest, then exits with an error so that GitHub notifies you. The template then skips saving the archive, so each later check that morning runs again and can send another email.
-- The digest only collects what the bloggers said. It is not investment advice.
-
-## Tests
+- **210 tests, 96% coverage** with branches counted. The suite needs no keys and passes with networking disabled.
+- **The demo is also a regression test.** [Tests](tests/test_demo.py) compare its output in both languages, character for character, with the published [English](docs/sample-digest.md) and [Chinese](docs/sample-digest.zh-CN.md) samples.
+- **[CI](.github/workflows/ci.yml)** runs Ruff, the tests on Python 3.12 and 3.13, the tests again without the optional portfolio dependencies, the demo from a built wheel, and the demo on Windows.
 
 ```bash
 git clone https://github.com/jackyyangjq/finfluencer-digest && cd finfluencer-digest
 pip install -e ".[dev,portfolio]"
-ruff check . && pytest -q
+ruff check . && pytest -q --cov
 ```
 
-The tests never touch the network and need no keys. Gemini is replaced by a stub or by recorded replies, the feeds and the clock are passed in, and nothing actually sleeps. They cover the per-ticker tally, feed parsing and video filtering, rendering, the fallback and retry rules, the state files, the gate, the news source check, the technical indicators, and the full demo run with network access blocked, including a check that `docs/sample-digest.md` still matches the demo output. Without the `[portfolio]` extra, the portfolio tests are skipped. CI runs ruff, the tests and the demo on every push to main and every pull request.
+<details>
+<summary>Repository layout</summary>
 
-## Repository layout
-
-```
+```text
 src/finfluencer_digest/
-├── cli.py              command line; run_digest, the one pipeline for real runs and --demo
-├── config.py           reads config.yaml and .env; UK time zone
-├── youtube.py          new videos from channel RSS (YouTube Data API as fallback); --find-channel
-├── x_posts.py          new X posts through the FxTwitter API
-├── summarize.py        prompts and output schema: watch a video, read X posts, write the synthesis
-├── llm.py              Gemini wrapper: fallback chain, retries, usage; recorded replies for --demo
-├── aggregate.py        bullish / bearish / neutral tally per ticker; rows for calls.jsonl
-├── render.py           the Markdown digest and its email HTML
-├── mailer.py           sends the digest through Gmail (HTML + plain text)
-├── state.py            run records: state/seen.json, data/calls.jsonl, digests/
-├── gate.py             whether a scheduled check should run now
-├── check.py            --check: keys, models, Gmail login, channels, X accounts
-├── demo/               made-up channels, posts and recorded model replies for --demo
-└── portfolio/          optional holdings section (needs the [portfolio] extra)
-    ├── section.py      holdings, risk flags, market line, one card per holding, cited_only
-    ├── news.py         news from Longbridge, Finnhub, Google News and Yahoo Finance
-    ├── technicals.py   moving averages, RSI, MACD, volume
-    └── longbridge.py   Longbridge quotes and news (read-only)
-tests/                  pytest suite; no network, no keys
-deploy/                 GitHub Actions workflow template and setup guide
-docs/sample-digest.md   the demo's output
-config.example.yaml     channels, X accounts, models, portfolio settings
-.env.example            keys and where to get each one
+├── cli.py              command line: run, gate, --check, --demo
+├── pipeline.py         one digest run from start to finish
+├── youtube.py          new videos from channel feeds, with the YouTube Data API as backup
+├── x_posts.py          new posts from X accounts
+├── web.py              the HTTP GET shared by feeds, posts and news
+├── summarize.py        the Gemini requests for videos, posts and the consensus section
+├── schemas.py          the structured output Gemini must return
+├── llm.py              model rotation, time limits, token counts, recorded replies
+├── aggregate.py        stances per stock, consensus and disagreement, ticker aliases
+├── render.py           the digest as Markdown and as email HTML
+├── mailer.py           delivery through Gmail
+├── gate.py             whether a digest is due now
+├── state.py            processed items, call log, digest archive
+├── check.py, config.py, i18n.py
+├── locales/, prompts/  every message and prompt, in en/ and zh/
+├── demo/               invented feeds and recorded replies, in en/ and zh/
+└── portfolio/          optional: holdings, market_data, technicals, news, longbridge,
+                        commentary, analysis, report
+tests/                  the test suite
+deploy/                 GitHub Actions workflow, outside timer, setup guide
+docs/                   architecture, reliability review, sample digests, images
 ```
 
-## Roadmap
+</details>
 
-- **Filings Q&A research agent** (October–November 2026): answers questions about companies from their SEC filings, with a source for every sentence.
-- **Call tracker** (shipped 2026-09-24 in the [catfolio fork](https://github.com/jackyyangjq/catfolio); upstream [PR #7](https://github.com/irrwood/catfolio/pull/7)): imports `data/calls.jsonl` and scores every call against the price moves that followed, with a hit rate and a follow-every-call curve per blogger.
+## Limitations
+
+- The digest reports what commentators say. It is not investment advice, and neither the commentators' hit rates nor the accuracy of the extracted calls has been measured yet.
+- Reading YouTube URLs is a preview feature of Gemini. It works for public videos only, and the free tier covers about 8 hours of video a day.
+- X posts come through FxTwitter, a free unofficial API that has been mostly unreadable since late November 2026.
+- Portfolio prices come from Yahoo Finance through yfinance, a free unofficial library that sometimes lacks a day. Longbridge quotes are used when credentials are set.
+- The email is sent before the archive is committed. If that commit fails, a later run may send the digest twice.
+- The digest date and the earliest hour follow UK time.
+
+## Related projects
+
+- **Call tracker.** Scores each call in `data/calls.jsonl` against the prices that followed and reports a hit rate per commentator. It works in the author's [fork](https://github.com/jackyyangjq/catfolio) of catfolio, an open-source project by another developer, and was submitted upstream as [PR #7](https://github.com/irrwood/catfolio/pull/7).
+- **[filings-qa-agent](https://github.com/jackyyangjq/filings-qa-agent).** A separate project for answering questions about companies from their SEC filings.
 
 ## License
 
-MIT © 2026 Jiaqi Yang. See [LICENSE](LICENSE).
+[MIT](LICENSE)
